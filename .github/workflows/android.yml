@@ -15,14 +15,14 @@ jobs:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
 
@@ -41,12 +41,8 @@ jobs:
       - name: Android platformu ve eklentiler
         run: |
           cordova platform add android@15.1.0
-          cordova plugin add cordova-plugin-geolocation
-          cordova plugin add cordova-plugin-purchase@13
-          cordova plugin add cordova-plugin-vibration
-          cordova plugin add cordova-plugin-x-socialsharing
-          cordova plugin add cordova-plugin-consent
-          cordova plugin add admob-plus-cordova --variable APP_ID_ANDROID=ca-app-pub-1056746977948425~3088615498 --variable APP_ID_IOS=ca-app-pub-3940256099942544~1458002511
+          cordova prepare android
+          cordova plugin ls
 
       - name: Sürüm bilgisi
         id: ver

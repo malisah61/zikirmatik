@@ -29,6 +29,7 @@
     <platform name="android">
         <icon src="res/icon.png" />
         <preference name="android-targetSdkVersion" value="36" />
+        <preference name="GradlePluginKotlinEnabled" value="true" />
         <preference name="AndroidWindowSplashScreenBackground" value="#0f5132" />
         <config-file target="AndroidManifest.xml" parent="/*">
             <uses-permission android:name="android.permission.VIBRATE" />
