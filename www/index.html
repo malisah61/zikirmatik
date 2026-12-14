@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link rel="manifest" href="manifest.json">
+    <title>Zikirmatik Pro</title>
+    <style>
+        :root { 
+            --primary: #2563eb; --bg: #f8fafc; --text: #0f172a; 
+            --card-bg: #ffffff; --border: #e2e8f0; --sub-text: #64748b;
+            --slot-bg: #f1f5f9; --danger: #ef4444; --success: #10b981; --gold: #f59e0b;
+        }
+        body.dark-mode {
+            --primary: #3b82f6; --bg: #0f172a; --text: #f8fafc; 
+            --card-bg: #1e293b; --border: #334155; --sub-text: #94a3b8;
+            --slot-bg: #334155; 
+        }
+
+        * { -webkit-tap-highlight-color: transparent; outline: none; box-sizing: border-box; transition: background-color 0.3s, color 0.3s; }
+        
+        /* Banner reklamın altta içeriği kapatmaması için padding eklendi */
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; user-select: none; overflow-x: hidden; padding-bottom: calc(60px + env(safe-area-inset-bottom)); padding-top: env(safe-area-inset-top); }
+        
+        .page { display: none; padding: 20px; max-width: 500px; margin: auto; min-height: 100vh; flex-direction: column; }
+        .active-page { display: flex; }
+
+        .counter-card { 
+            background: var(--card-bg); border-radius: 40px; padding: 25px 15px; text-align: center; 
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); margin: 15px 0;
+            position: relative; overflow: hidden; border: 1px solid var(--border);
+        }
+        #count-display { font-size: 5.5rem; font-weight: 800; margin: 5px 0; z-index: 2; position: relative; color: var(--text); }
+        
+        .progress-container { width: 100%; height: 8px; background: var(--border); border-radius: 4px; margin: 15px 0; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s; }
+
+        .main-btn { 
+            width: 180px; height: 180px; border-radius: 50%; border: none; 
+            margin: 15px auto; color: white; font-size: 1.8rem; font-weight: bold;
+            cursor: pointer; transition: transform 0.05s ease, width 0.3s, height 0.3s;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; aspect-ratio: 1 / 1;
+        }
+        .main-btn:active { transform: scale(0.92); }
+
+        .input-group { background: var(--card-bg); padding: 15px; border-radius: 20px; margin-bottom: 15px; border: 1px solid var(--border); }
+        .input-group input, .input-group select { width: 100%; padding: 12px; margin: 5px 0; border: 1px solid var(--border); border-radius: 10px; font-family: inherit; font-size: 0.9rem; background: var(--bg); color: var(--text); }
+
+        .times-panel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 10px 0; background: var(--card-bg); padding: 10px; border-radius: 20px; border: 1px solid var(--border); text-align: center; font-size: 0.75rem; }
+        .time-slot { white-space: nowrap; font-size: 0.72rem; padding: 6px 2px; border-radius: 10px; background: var(--slot-bg); color: var(--text); }
+        .time-slot.active-slot { background: var(--primary); color: white; }
+        .time-slot span[id^="txt-"] { display: block; font-size: 0.68rem; opacity: 0.8; margin-top: 2px; white-space: nowrap; }
+        .time-slot .vakit-adet { font-weight: bold; display: block; font-size: 0.85rem; margin-top: 3px; }
+
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 15px; }
+        .calendar-day { background: var(--card-bg); aspect-ratio: 1; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.7rem; border: 1px solid var(--border); cursor:pointer; }
+        .day-count { font-weight: bold; color: var(--primary); }
+        
+        .chart-container { display: flex; align-items: flex-end; justify-content: space-around; height: 120px; margin-top: 15px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+        .chart-bar-wrap { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; flex: 1; }
+        .chart-bar { width: 60%; background: var(--primary); border-radius: 4px 4px 0 0; min-height: 2px; transition: height 0.5s; position: relative; }
+        .chart-label { font-size: 0.6rem; color: var(--sub-text); margin-top: 5px; }
+        .chart-val { font-size: 0.6rem; font-weight: bold; position: absolute; top: -15px; color: var(--text); }
+
+        .nav-btn { background: var(--card-bg); color: var(--text); border: 1px solid var(--border); padding: 10px 15px; border-radius: 12px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+        .zikir-item { background: var(--card-bg); padding: 15px; border-radius: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 8px solid transparent; border-right: 1px solid var(--border); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: pointer; }
+        .delete-btn { background: var(--danger); color: white; border: none; border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 0.8rem; }
+        
+        .streak-badge { background: linear-gradient(135deg, #f59e0b, #ea580c); color: white; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        
+        .premium-card { background: linear-gradient(135deg, var(--card-bg), #fffbeb); border: 1px solid var(--gold); padding: 15px; border-radius: 20px; margin-bottom: 15px; text-align: center; }
+        body.dark-mode .premium-card { background: linear-gradient(135deg, var(--card-bg), #451a03); }
+
+        body.focus-mode .hide-in-focus { display: none !important; }
+        body.focus-mode .counter-card { margin-top: 10vh; height: 75vh; display: flex; flex-direction: column; justify-content: center; border:none; box-shadow:none; background: transparent; }
+        body.focus-mode .main-btn { width: min(280px, 70vw); height: auto; margin: 15px auto; font-size: 2.5rem; }
+    </style>
+</head>
+<body>
+<div id="home-page" class="page active-page">
+    <div class="hide-in-focus" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <button class="nav-btn" onclick="showPage('list-page')">📂 Liste</button>
+        <div class="streak-badge" id="streak-display">🔥 Seri: 0 Gün</div>
+        <button class="nav-btn" onclick="showPage('settings-page')">⚙️ Ayarlar</button>
+    </div>
+
+    <div class="times-panel hide-in-focus" id="prayer-panel">
+        <div class="time-slot" id="slot-imsak">İmsak<span id="txt-imsak">--:--</span><span class="vakit-adet" id="v-imsak">0</span></div>
+        <div class="time-slot" id="slot-ogle">Öğle<span id="txt-ogle">--:--</span><span class="vakit-adet" id="v-ogle">0</span></div>
+        <div class="time-slot" id="slot-ikindi">İkindi<span id="txt-ikindi">--:--</span><span class="vakit-adet" id="v-ikindi">0</span></div>
+        <div class="time-slot" id="slot-aksam">Akşam<span id="txt-aksam">--:--</span><span class="vakit-adet" id="v-aksam">0</span></div>
+        <div class="time-slot" id="slot-yatsı">Yatsı<span id="txt-yatsı">--:--</span><span class="vakit-adet" id="v-yatsı">0</span></div>
+    </div>
+
+    <div class="input-group hide-in-focus" style="border: 1px dashed var(--sub-text);">
+        <div style="font-size: 0.85rem; font-weight: bold; color: var(--sub-text); margin-bottom: 5px;">✍️ Manuel Ekle</div>
+        <div style="display: flex; gap: 5px; align-items: center;">
+            <input type="number" id="manual-count" placeholder="Adet" style="flex: 1; margin:0;">
+            <select id="manual-vakit" style="flex: 1.5; margin:0;">
+                <option value="imsak">İmsak</option><option value="ogle">Öğle</option><option value="ikindi">İkindi</option>
+                <option value="aksam">Akşam</option><option value="yatsı">Yatsı</option>
+            </select>
+            <button onclick="addManualCount()" style="background:var(--primary); color:white; border:none; border-radius:10px; height: 42px; padding:0 15px; cursor: pointer;">Ekle</button>
+        </div>
+    </div>
+
+    <div class="input-group hide-in-focus">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom:5px;">
+            <input type="text" id="new-name" placeholder="Yeni Zikir Adı" style="margin:0; flex:1;">
+            <button onclick="showPage('library-page')" style="background: var(--bg); border: 1px solid var(--border); color:var(--text); border-radius:8px; padding: 8px 10px; margin-left: 5px; cursor: pointer; font-size: 0.8rem;">📚 Hazır Zikirler</button>
+        </div>
+        <div style="display: flex; gap: 5px;">
+            <input type="number" id="new-target" placeholder="Hedef (Ops.)" style="flex: 2;">
+            <input type="color" id="new-color" value="#2563eb" style="flex: 1; height: 45px; padding: 2px;">
+            <button onclick="addNewZikir()" style="background:var(--text); color:var(--bg); border:none; border-radius:10px; padding:0 15px;">Ekle</button>
+        </div>
+    </div>
+    
+    <div class="counter-card" id="main-card">
+        <div id="active-title" style="font-size: 1.2rem; color: var(--sub-text); font-weight: bold;">Zikir Seçin</div>
+        <div class="progress-container"><div class="progress-bar" id="target-progress"></div></div>
+        <div id="count-display">0</div>
+        <button class="main-btn" id="tap-btn" onclick="handleTap()">TIKLA</button>
+        
+        <div class="hide-in-focus" style="margin-top: 15px; display: flex; justify-content: center; gap: 8px;">
+            <button class="nav-btn" onclick="confirmReset()">🔄 Sıfırla</button>
+            <button class="nav-btn" onclick="showPage('history-page')">📊 İstatistik</button>
+            <button class="nav-btn" onclick="toggleFocusMode()">🎯 Odaklan</button>
+        </div>
+        <button onclick="toggleFocusMode()" style="display:none; margin-top:30px; background:transparent; border:1px solid var(--text); color:var(--text); padding:10px 20px; border-radius:20px; cursor:pointer; font-weight:bold;" id="exit-focus-btn">Odaktan Çık</button>
+    </div>
+</div>
+<div id="list-page" class="page">
+    <button class="nav-btn" onclick="showPage('home-page')" style="width: max-content;">⬅️ Geri</button>
+    <h3>Zikirlerim</h3>
+    <div id="zikir-container"></div>
+</div>
+
+<div id="library-page" class="page">
+    <button class="nav-btn" onclick="showPage('home-page')" style="width: max-content;">⬅️ Geri</button>
+    <h3>Hazır Zikir Kütüphanesi</h3>
+    <p style="font-size: 0.85rem; color: var(--sub-text);">Tek tıkla listenize ekleyin:</p>
+    <div id="library-container"></div>
+</div>
+
+<div id="history-page" class="page">
+    <button class="nav-btn" onclick="showPage('home-page')" style="width: max-content;">⬅️ Geri</button>
+    <h3 id="history-title" style="text-align:center; margin-bottom: 0;">Zikir Geçmişi</h3>
+    <div class="chart-container" id="chart-container"></div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+        <button class="nav-btn" onclick="navigateCalendar(-1)">◀ Önceki</button>
+        <div style="font-size: 0.9rem; font-weight: bold;" id="calendar-month-text">Ay</div>
+        <button class="nav-btn" onclick="navigateCalendar(1)">Sonraki ▶</button>
+    </div>
+    <div id="calendar-container" class="calendar-grid"></div>
+    <div class="input-group" id="day-detail-panel" style="display:none; margin-top: 15px;">
+        <div id="detail-panel-title" style="font-weight: bold; border-bottom: 1px solid var(--border); padding-bottom: 5px; font-size: 0.9rem;">Detay</div>
+        <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; text-align: center; margin-top: 10px;">
+            <div style="background: var(--bg); padding: 5px; border-radius: 8px; font-size:0.75rem;">İmsak<br><b id="det-imsak">0</b></div>
+            <div style="background: var(--bg); padding: 5px; border-radius: 8px; font-size:0.75rem;">Öğle<br><b id="det-ogle">0</b></div>
+            <div style="background: var(--bg); padding: 5px; border-radius: 8px; font-size:0.75rem;">İkindi<br><b id="det-ikindi">0</b></div>
+            <div style="background: var(--bg); padding: 5px; border-radius: 8px; font-size:0.75rem;">Akşam<br><b id="det-aksam">0</b></div>
+            <div style="background: var(--bg); padding: 5px; border-radius: 8px; font-size:0.75rem;">Yatsı<br><b id="det-yatsı">0</b></div>
+        </div>
+    </div>
+</div>
+
+<div id="settings-page" class="page">
+    <button class="nav-btn" onclick="showPage('home-page')" style="width: max-content;">⬅️ Geri</button>
+    <h3>Ayarlar</h3>
+    
+    <div class="premium-card" id="premium-section">
+        <h3 style="margin-top:0; color: var(--gold);">💎 Premium Zikirmatik</h3>
+        <p style="font-size: 0.85rem; color: var(--sub-text);">Tek seferlik ödeme ile alt kısımdaki reklamları sonsuza dek kaldırın ve projeye destek olun.</p>
+        <button class="nav-btn" style="background: var(--gold); color: white; border: none; width: 100%; font-size: 1.1rem; padding: 12px;" onclick="buyPremium()">Reklamları Kaldır</button>
+        <button onclick="restorePurchases()" style="margin-top:10px; background:transparent; border:none; color:var(--sub-text); text-decoration:underline; font-size:0.85rem; cursor:pointer;">Satın alımları geri yükle</button>
+    </div>
+    
+    <div class="input-group">
+        <label style="display:flex; justify-content:space-between; margin-bottom:15px; font-weight:bold;"><span>🌙 Gece Modu</span><input type="checkbox" id="dark-on" onchange="toggleDarkMode()"></label>
+        <label style="display:flex; justify-content:space-between; margin-bottom:15px; font-weight:bold;"><span>🔊 Tıklama Sesi</span><input type="checkbox" id="s-on" onchange="save()"></label>
+        <label style="display:flex; justify-content:space-between; margin-bottom:15px; font-weight:bold;"><span>📳 Akıllı Titreşim</span><input type="checkbox" id="v-on" onchange="save()"></label>
+        
+        <button class="nav-btn" style="width: 100%; background: var(--primary); color: white; border: none; margin-top: 10px;" onclick="askLocation()">📍 Konumu Güncelle (Vakit İçin)</button>
+    </div>
+    
+    <div class="input-group">
+        <div style="font-weight: bold; margin-bottom: 10px;">💾 Veri Yedekleme</div>
+        <div style="display: flex; gap: 10px;">
+            <button class="nav-btn" style="flex:1; background: var(--text); color: var(--bg);" onclick="exportData()">⬇️ İndir</button>
+            <button class="nav-btn" style="flex:1;" onclick="document.getElementById('import-file').click()">⬆️ Yükle</button>
+            <input type="file" id="import-file" style="display:none;" accept="application/json,.json" onchange="importData(event)">
+        </div>
+    </div>
+</div>
+<script>
+    let db = JSON.parse(localStorage.getItem('zikirDB_v6')) || migrateDB();
+    
+    function migrateDB() {
+        let oldDb = JSON.parse(localStorage.getItem('zikirDB_v5.5')) || JSON.parse(localStorage.getItem('zikirDB_v5'));
+        // Ezan bildirim detayları veritabanından tamamen temizlendi, Premium eklendi
+        let newDb = { settings: { sound: true, vib: true, darkMode: false, lastDate: "", lastActiveDate: "", streak: 0, lat: 41.0082, lng: 28.9784, prayerTimes: null, isPremium: false }, activeIdx: 0, items: [] };
+        
+        if(oldDb) {
+            newDb.settings = { ...newDb.settings, ...oldDb.settings };
+            if(!newDb.settings.streak) newDb.settings.streak = 0;
+            if(oldDb.settings && oldDb.settings.isPremium) newDb.settings.isPremium = oldDb.settings.isPremium;
+            
+            // Kullanılmayan eski bildirim verilerini temizle
+            delete newDb.settings.preAlertMin;
+            delete newDb.settings.alarmSound;
+            delete newDb.settings.alertedPrayers;
+
+            newDb.activeIdx = oldDb.activeIdx || 0;
+            if(oldDb.items) {
+                newDb.items = oldDb.items.map(item => {
+                    let updatedHistory = {};
+                    if(item.history) { Object.keys(item.history).forEach(dk => { let val = item.history[dk]; updatedHistory[dk] = typeof val === 'number' ? { total: val, imsak: 0, ogle: val, ikindi: 0, aksam: 0, yatsı: 0 } : val; }); }
+                    return { name: item.name, color: item.color, total: item.total, target: item.target, history: updatedHistory };
+                });
+            }
+        } else { newDb.items.push({ name: "Sübhanallah", color: "#2563eb", total: 0, target: 33, history: {} }); }
+        return newDb;
+    }
+
+    const aylar = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+    const gunler = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+    let displayYear = new Date().getFullYear(), displayMonth = new Date().getMonth(), isFocusMode = false;
+
+    const hazirZikirler = [
+        { name: "Sübhanallah", target: 33, color: "#3b82f6" }, { name: "Elhamdülillah", target: 33, color: "#10b981" },
+        { name: "Allahu Ekber", target: 33, color: "#ef4444" }, { name: "La İlahe İllallah", target: 100, color: "#8b5cf6" },
+        { name: "Estağfirullah", target: 100, color: "#f59e0b" }, { name: "Salavat-ı Şerife", target: 100, color: "#06b6d4" },
+        { name: "Ya Sabur (C.C)", target: 298, color: "#6366f1" }
+    ];
+
+    // ==========================================
+    // ADMOB & IN-APP PURCHASE (CORDOVA) ENTEGRASYONU
+    // ==========================================
+    const IAP_PRODUCT_ID = "com.mehmetalisahin.zikirmatikpro.removeads";
+    // Reklam birimleri (platforma göre)
+    const ADMOB_BANNER_ANDROID = "ca-app-pub-1056746977948425/9627239153";
+    // TODO iOS: AdMob'da iOS uygulaması + banner birimi oluşturunca buraya gerçek ID yazılacak (şu an Google'ın test ID'si)
+    const ADMOB_BANNER_IOS = "ca-app-pub-3940256099942544/2934735716";
+    let bannerAd = null;
+
+    function isIOS() { return !!(window.cordova && window.cordova.platformId === 'ios'); }
+    function storePlatform() { return isIOS() ? CdvPurchase.Platform.APPLE_APPSTORE : CdvPurchase.Platform.GOOGLE_PLAY; }
+
+    function grantPremium(showThanks) {
+        const wasPremium = db.settings.isPremium;
+        db.settings.isPremium = true;
+        save(); updateUI();
+        if (bannerAd) { bannerAd.hide().catch(() => {}); }
+        if (showThanks && !wasPremium) alert("Teşekkürler! Premium aktif edildi ve reklamlar kaldırıldı.");
+    }
+
+    async function startAds() {
+        if (db.settings.isPremium || !window.admob) return;
+        try {
+            // iOS: Apple'ın zorunlu takip izni (ATT) penceresi reklamlardan önce sorulur
+            if (isIOS() && window.consent && consent.requestTrackingAuthorization) {
+                await new Promise(r => setTimeout(r, 1000));
+                try { await consent.requestTrackingAuthorization(); } catch (e) { console.log("ATT hatası: ", e); }
+            }
+            await admob.start();
+            if (db.settings.isPremium) return;
+            bannerAd = new admob.BannerAd({ adUnitId: isIOS() ? ADMOB_BANNER_IOS : ADMOB_BANNER_ANDROID, position: 'bottom' });
+            await bannerAd.show();
+            // Satın alma bilgisi reklamdan sonra gelirse banner'ı hemen gizle
+            if (db.settings.isPremium && bannerAd) bannerAd.hide().catch(() => {});
+        } catch (e) { console.log("AdMob Yüklenemedi: ", e); }
+    }
+
+    document.addEventListener('deviceready', () => {
+
+        // 1. Satın Alma (cordova-plugin-purchase v13 API) — Google Play ve App Store
+        if (window.CdvPurchase) {
+            const { store, ProductType } = CdvPurchase;
+            store.register([{ id: IAP_PRODUCT_ID, type: ProductType.NON_CONSUMABLE, platform: storePlatform() }]);
+            store.error(err => console.log("Satın alma hatası: ", err));
+            store.when()
+                .approved(transaction => transaction.verify())
+                .verified(receipt => receipt.finish())
+                .finished(() => { if (store.owned(IAP_PRODUCT_ID)) grantPremium(true); })
+                .receiptUpdated(() => { if (store.owned(IAP_PRODUCT_ID)) grantPremium(false); });
+            store.initialize([storePlatform()]);
+        }
+
+        // 2. AdMob Banner
+        startAds();
+    }, false);
+
+    function buyPremium() {
+        if (db.settings.isPremium) { alert("Zaten Premium üyesiniz!"); return; }
+        if (!window.CdvPurchase) { alert("Satın alma işlemi sadece mağazadan indirilen uygulamada yapılabilir."); return; }
+        const { store } = CdvPurchase;
+        const product = store.get(IAP_PRODUCT_ID, storePlatform());
+        const offer = product && product.getOffer();
+        if (offer) {
+            offer.order().then(err => { if (err && err.code !== CdvPurchase.ErrorCode.PAYMENT_CANCELLED) alert("Satın alma başarısız: " + err.message); });
+        } else {
+            alert("Ürün bilgisi yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.");
+        }
+    }
+
+    // Apple zorunlu tutar: daha önce yapılmış satın alımı geri yükleme
+    function restorePurchases() {
+        if (db.settings.isPremium) { alert("Premium zaten aktif."); return; }
+        if (!window.CdvPurchase) { alert("Bu işlem sadece mağazadan indirilen uygulamada yapılabilir."); return; }
+        const { store } = CdvPurchase;
+        store.restorePurchases().then(() => {
+            setTimeout(() => {
+                if (store.owned(IAP_PRODUCT_ID)) grantPremium(true);
+                else alert("Bu hesapta geri yüklenecek bir satın alım bulunamadı.");
+            }, 1500);
+        }).catch(() => alert("Satın alımlar geri yüklenemedi. Lütfen tekrar deneyin."));
+    }
+
+    // ==========================================
+    // TEMEL FONKSİYONLAR
+    // ==========================================
+
+    function getContrastColor(hexColor) {
+        const hex = hexColor.replace('#', '');
+        const r = parseInt(hex.substr(0, 2), 16), g = parseInt(hex.substr(2, 2), 16), b = parseInt(hex.substr(4, 2), 16);
+        return (((r * 299) + (g * 587) + (b * 114)) / 1000 >= 128) ? '#0f172a' : '#ffffff';
+    }
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playClick() {
+        if(!db.settings.sound) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+    }
+
+    function formatDateStrings(y, m, d) { return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+    function getTodayString() { const now = new Date(); return formatDateStrings(now.getFullYear(), now.getMonth() + 1, now.getDate()); }
+
+    function updateStreak() {
+        let today = getTodayString();
+        if(db.settings.lastActiveDate === today) return; 
+        let yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+        let yStr = formatDateStrings(yesterday.getFullYear(), yesterday.getMonth()+1, yesterday.getDate());
+        db.settings.streak = (db.settings.lastActiveDate === yStr) ? (db.settings.streak || 0) + 1 : 1;
+        db.settings.lastActiveDate = today;
+        document.getElementById('streak-display').innerText = `🔥 Seri: ${db.settings.streak} Gün`;
+    }
+
+    function checkDayChange() {
+        const bugunStr = getTodayString();
+        if (db.settings.lastDate && db.settings.lastDate !== bugunStr) {
+            db.items.forEach(item => { item.total = 0; });
+            db.settings.lastDate = bugunStr; fetchPrayerTimes(); updateUI(); save();
+        } else if (!db.settings.lastDate) { db.settings.lastDate = bugunStr; save(); }
+    }
+
+    async function fetchPrayerTimes() {
+        try {
+            const url = `https://api.aladhan.com/v1/timings/${Math.floor(Date.now() / 1000)}?latitude=${db.settings.lat}&longitude=${db.settings.lng}&method=13`;
+            const res = await fetch(url); const data = await res.json();
+            if(data && data.data && data.data.timings) { db.settings.prayerTimes = data.data.timings; save(); renderPrayerTimesUI(); }
+        } catch (err) { console.log("Namaz vakitleri alınamadı.", err); }
+    }
+
+    function getAktifVakit() {
+        if (!db.settings.prayerTimes) return "ogle";
+        const simdi = new Date(), dStr = getTodayString();
+        const parseVakit = (vakitStr) => new Date(`${dStr}T${db.settings.prayerTimes[vakitStr]}:00`);
+        const imsak = parseVakit("Fajr"), ogle = parseVakit("Dhuhr"), ikindi = parseVakit("Asr"), aksam = parseVakit("Maghrib"), yatsi = parseVakit("Isha");
+        if (simdi >= imsak && simdi < ogle) return "imsak"; if (simdi >= ogle && simdi < ikindi) return "ogle";
+        if (simdi >= ikindi && simdi < aksam) return "ikindi"; if (simdi >= aksam && simdi < yatsi) return "aksam"; return "yatsı";
+    }
+
+    function initDateHistory(item, dateStr) {
+        if (!item.history) item.history = {};
+        if (!item.history[dateStr]) item.history[dateStr] = { total: 0, imsak: 0, ogle: 0, ikindi: 0, aksam: 0, yatsı: 0 };
+    }
+
+    // Titreşim: Android'de desenli; iPhone sistemi süre/desen desteklemediği için sadece önemli anlarda (hedef, 33'ün katı) kısa titreşim
+    function buzz(pattern, important) {
+        try {
+            if (isIOS()) { if (important) navigator.vibrate(1); }
+            else navigator.vibrate(pattern);
+        } catch (e) {}
+    }
+
+    function handleTap() {
+        if(db.items.length === 0) return;
+        checkDayChange(); updateStreak(); playClick();
+        let z = db.items[db.activeIdx]; z.total++;
+        let d = getTodayString(), aktifVakit = getAktifVakit();
+        initDateHistory(z, d); z.history[d].total++; z.history[d][aktifVakit] = (z.history[d][aktifVakit] || 0) + 1;
+
+        if(db.settings.vib && navigator.vibrate) {
+            if(z.target > 0 && z.total === z.target) { buzz([200, 100, 200, 100, 200], true); setTimeout(() => alert("Hedefe ulaşıldı! Maşallah."), 50); } 
+            else if (z.target > 0 && z.target - z.total === 3) { buzz([50, 50, 50], true); } 
+            else if (z.total % 33 === 0 && z.total !== 0) { buzz(100, true); } 
+            else { buzz(40, false); }
+        }
+        updateUI(); save();
+    }
+
+    function addManualCount() {
+        if(db.items.length === 0) { alert("Lütfen zikir seçin."); return; }
+        const adet = parseInt(document.getElementById('manual-count').value), secilenVakit = document.getElementById('manual-vakit').value;
+        if(!adet || adet <= 0) return;
+        updateStreak(); let z = db.items[db.activeIdx], d = getTodayString();
+        z.total += adet; initDateHistory(z, d);
+        z.history[d].total += adet; z.history[d][secilenVakit] = (z.history[d][secilenVakit] || 0) + adet;
+        document.getElementById('manual-count').value = "";
+        updateUI(); save(); alert(`Eklendi: +${adet}`);
+    }
+
+    function toggleDarkMode() {
+        db.settings.darkMode = document.getElementById('dark-on').checked;
+        db.settings.darkMode ? document.body.classList.add('dark-mode') : document.body.classList.remove('dark-mode'); save();
+    }
+
+    function toggleFocusMode() {
+        isFocusMode = !isFocusMode;
+        isFocusMode ? document.body.classList.add('focus-mode') : document.body.classList.remove('focus-mode');
+        document.getElementById('exit-focus-btn').style.display = isFocusMode ? "block" : "none";
+    }
+
+    async function exportData() {
+        const jsonData = JSON.stringify(db, null, 2), fileName = "zikirmatik_v6_yedek.json";
+        // Mobil uygulamada (Android/iOS) sistemin paylaş menüsü ile kaydet / gönder
+        if (window.plugins && window.plugins.socialsharing) {
+            const b64 = btoa(unescape(encodeURIComponent(jsonData)));
+            window.plugins.socialsharing.shareWithOptions(
+                { message: "Zikirmatik Pro yedeği", subject: "Zikirmatik Pro yedeği", files: ["df:" + fileName + ";data:application/json;base64," + b64], chooserTitle: "Yedeği kaydet veya gönder" },
+                () => {}, err => alert("Yedek paylaşılamadı: " + err));
+            return;
+        }
+        try {
+            if (window.showSaveFilePicker) {
+                const handle = await window.showSaveFilePicker({ suggestedName: fileName, types: [{ description: 'JSON Dosyası', accept: {'application/json': ['.json']} }] });
+                const writable = await handle.createWritable(); await writable.write(jsonData); await writable.close();
+                alert("Yedek dosyanız seçtiğiniz klasöre başarıyla kaydedildi!"); return;
+            }
+        } catch (err) { if (err.name === 'AbortError') return; }
+
+        const blob = new Blob([jsonData], { type: "application/json" }), url = URL.createObjectURL(blob);
+        const dl = document.createElement('a'); dl.setAttribute("href", url); dl.setAttribute("download", fileName);
+        document.body.appendChild(dl); dl.click(); document.body.removeChild(dl); URL.revokeObjectURL(url);
+        alert("Yedek dosyanız cihazınızın 'İndirilenler (Downloads)' klasörüne kaydedildi.");
+    }
+
+    function importData(e) {
+        const file = e.target.files[0]; if(!file) return; const reader = new FileReader();
+        reader.onload = (ev) => { try { db = JSON.parse(ev.target.result); save(); location.reload(); } catch(err) { alert("Dosya hatalı."); } };
+        reader.readAsText(file);
+    }
+
+    function renderPrayerTimesUI() {
+        if (!db.settings.prayerTimes) return;
+        const t = db.settings.prayerTimes;
+        document.getElementById('txt-imsak').innerText = t.Fajr; document.getElementById('txt-ogle').innerText = t.Dhuhr;
+        document.getElementById('txt-ikindi').innerText = t.Asr; document.getElementById('txt-aksam').innerText = t.Maghrib; document.getElementById('txt-yatsı').innerText = t.Isha;
+        
+        document.querySelectorAll('.time-slot').forEach(s => { s.classList.remove('active-slot'); s.style.background = ""; s.style.color = ""; });
+        const aktif = getAktifVakit(), aktifSlot = document.getElementById(`slot-${aktif}`);
+        if(aktifSlot && db.items[db.activeIdx]) { aktifSlot.classList.add('active-slot'); aktifSlot.style.background = db.items[db.activeIdx].color; aktifSlot.style.color = getContrastColor(db.items[db.activeIdx].color); }
+
+        const z = db.items[db.activeIdx];
+        if (z) {
+            const bugunStr = getTodayString(); initDateHistory(z, bugunStr);
+            document.getElementById('v-imsak').innerText = z.history[bugunStr].imsak || 0; document.getElementById('v-ogle').innerText = z.history[bugunStr].ogle || 0;
+            document.getElementById('v-ikindi').innerText = z.history[bugunStr].ikindi || 0; document.getElementById('v-aksam').innerText = z.history[bugunStr].aksam || 0;
+            document.getElementById('v-yatsı').innerText = z.history[bugunStr].yatsı || 0;
+        }
+    }
+
+    function renderList() {
+        const c = document.getElementById('zikir-container'); c.innerHTML = "";
+        db.items.forEach((item, i) => {
+            c.innerHTML += `<div class="zikir-item" style="border-left-color:${item.color}" onclick="selectZikir(${i})">
+                <span>${item.name} ${item.target ? '('+item.target+')' : ''}</span>
+                <div><strong style="margin-right:15px;">${item.total}</strong><button class="delete-btn" onclick="deleteZikir(event, ${i})">Sil</button></div>
+            </div>`;
+        });
+    }
+
+    function renderLibrary() {
+        const c = document.getElementById('library-container'); c.innerHTML = "";
+        hazirZikirler.forEach(item => {
+            c.innerHTML += `<div class="zikir-item" style="border-left-color:${item.color}" onclick="addFromLibrary('${item.name}', ${item.target}, '${item.color}')">
+                <span>${item.name} (Hedef: ${item.target})</span><b style="color:var(--primary);">+ Ekle</b>
+            </div>`;
+        });
+    }
+
+    function addFromLibrary(name, target, color) {
+        db.items.push({ name: name, color: color, total: 0, target: target, history: {} });
+        db.activeIdx = db.items.length - 1; showPage('home-page'); updateUI(); save();
+    }
+
+    function renderCharts() {
+        if(db.items.length === 0) return; const c = document.getElementById('chart-container'); c.innerHTML = "";
+        const z = db.items[db.activeIdx]; let maxVal = 1; let daysData = [];
+        for(let i=6; i>=0; i--) {
+            let d = new Date(); d.setDate(d.getDate() - i);
+            let dStr = formatDateStrings(d.getFullYear(), d.getMonth()+1, d.getDate());
+            initDateHistory(z, dStr); let val = z.history[dStr].total || 0;
+            if(val > maxVal) maxVal = val; daysData.push({ day: gunler[d.getDay()].substring(0,3), val: val });
+        }
+        daysData.forEach(d => { let height = (d.val / maxVal) * 100; c.innerHTML += `<div class="chart-bar-wrap"><div class="chart-bar" style="height: ${height}%; background: ${z.color};"><span class="chart-val">${d.val > 0 ? d.val : ''}</span></div><div class="chart-label">${d.day}</div></div>`; });
+    }
+
+    function renderCalendar() {
+        const c = document.getElementById('calendar-container'); c.innerHTML = "";
+        if(db.items.length === 0) return; const z = db.items[db.activeIdx], simdi = new Date();
+        document.getElementById('history-title').innerText = `${z.name} Geçmişi`; document.getElementById('calendar-month-text').innerText = `${aylar[displayMonth]} ${displayYear}`;
+        
+        let ilkGun = new Date(displayYear, displayMonth, 1).getDay(), bosluk = ilkGun === 0 ? 6 : ilkGun - 1;
+        for (let i = 0; i < bosluk; i++) c.innerHTML += `<div class="calendar-day" style="opacity: 0.1;">-</div>`;
+
+        const gunSayisi = new Date(displayYear, displayMonth + 1, 0).getDate();
+        for(let gun = 1; gun <= gunSayisi; gun++) {
+            let ds = formatDateStrings(displayYear, displayMonth + 1, gun);
+            initDateHistory(z, ds); let val = z.history[ds].total || 0;
+            const isBugun = (gun === simdi.getDate() && displayMonth === simdi.getMonth() && displayYear === simdi.getFullYear()) ? `border: 2px solid ${z.color};` : '';
+            c.innerHTML += `<div class="calendar-day" style="opacity:${val>0 ? 1 : 0.4}; ${isBugun}" onclick="showDayDetails('${ds}')"><span>${gun}</span><span class="day-count" style="color:${val>0?z.color:'inherit'}">${val>0?val:'-'}</span></div>`;
+        }
+    }
+
+    function showDayDetails(ds) {
+        const z = db.items[db.activeIdx]; initDateHistory(z, ds); const d = z.history[ds];
+        document.getElementById('det-imsak').innerText = d.imsak; document.getElementById('det-ogle').innerText = d.ogle;
+        document.getElementById('det-ikindi').innerText = d.ikindi; document.getElementById('det-aksam').innerText = d.aksam;
+        document.getElementById('det-yatsı').innerText = d.yatsı; document.getElementById('day-detail-panel').style.display = "block";
+    }
+
+    function showPage(pId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page')); document.getElementById(pId).classList.add('active-page');
+        if(pId === 'list-page') renderList(); if(pId === 'library-page') renderLibrary();
+        if(pId === 'history-page') { displayYear = new Date().getFullYear(); displayMonth = new Date().getMonth(); document.getElementById('day-detail-panel').style.display="none"; renderCharts(); renderCalendar(); }
+    }
+
+    function navigateCalendar(dir) {
+        displayMonth += dir; if(displayMonth > 11) { displayMonth = 0; displayYear++; } else if(displayMonth < 0) { displayMonth = 11; displayYear--; }
+        document.getElementById('day-detail-panel').style.display="none"; renderCalendar();
+    }
+
+    function selectZikir(i) { db.activeIdx = i; showPage('home-page'); updateUI(); save(); }
+    function addNewZikir() {
+        let n = document.getElementById('new-name').value.trim(), t = parseInt(document.getElementById('new-target').value) || 0, c = document.getElementById('new-color').value;
+        if(!n) return; db.items.push({ name: n, color: c, total: 0, target: t, history: {} });
+        db.activeIdx = db.items.length - 1; document.getElementById('new-name').value = ""; document.getElementById('new-target').value = ""; updateUI(); save();
+    }
+    function deleteZikir(e, i) { e.stopPropagation(); if(confirm("Silmek istediğinize emin misiniz?")) { db.items.splice(i, 1); db.activeIdx = Math.max(0, db.items.length - 1); renderList(); updateUI(); save(); } }
+    
+    function confirmReset() {
+        if(db.items.length > 0 && confirm("Bugünkü sayaç sıfırlansın mı?")) {
+            let z = db.items[db.activeIdx], d = getTodayString(); initDateHistory(z, d);
+            z.history[d].total = Math.max(0, z.history[d].total - z.total); z.history[d].imsak=0; z.history[d].ogle=0; z.history[d].ikindi=0; z.history[d].aksam=0; z.history[d].yatsı=0; z.total = 0;
+            updateUI(); save();
+        }
+    }
+
+    function updateUI() {
+        document.getElementById('s-on').checked = db.settings.sound; document.getElementById('v-on').checked = db.settings.vib;
+        document.getElementById('dark-on').checked = db.settings.darkMode;
+        
+        db.settings.darkMode ? document.body.classList.add('dark-mode') : document.body.classList.remove('dark-mode');
+        document.getElementById('streak-display').innerText = `🔥 Seri: ${db.settings.streak || 0} Gün`;
+
+        // Premium Kutusunu Gizleme Kontrolü
+        if(db.settings.isPremium) document.getElementById('premium-section').style.display = "none";
+
+        if(db.items.length === 0) { document.getElementById('active-title').innerText = "Zikir Seçin"; document.getElementById('count-display').innerText = "0"; document.getElementById('target-progress').style.width = "0%"; return; }
+        let z = db.items[db.activeIdx];
+        document.getElementById('active-title').innerText = z.name; document.getElementById('count-display').innerText = z.total;
+        
+        const tapBtn = document.getElementById('tap-btn'); tapBtn.style.background = z.color; tapBtn.style.color = getContrastColor(z.color);
+        document.getElementById('main-card').style.borderColor = z.color; document.getElementById('target-progress').style.width = (z.target > 0 ? Math.min((z.total/z.target)*100, 100) : 0) + "%"; document.getElementById('target-progress').style.background = z.color;
+        renderPrayerTimesUI();
+    }
+
+    function save() { localStorage.setItem('zikirDB_v6', JSON.stringify(db)); }
+    function askLocation() { if (navigator.geolocation) navigator.geolocation.getCurrentPosition(pos => { db.settings.lat = pos.coords.latitude; db.settings.lng = pos.coords.longitude; fetchPrayerTimes(); alert("Konum güncellendi!"); }, () => alert("İzin alınamadı.")); }
+
+    checkDayChange(); updateUI(); fetchPrayerTimes();
+    setInterval(() => { checkDayChange(); renderPrayerTimesUI(); }, 60000);
+
+        if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.log(err)));
+</script>
+
+<script src="cordova.js"></script>
+
+</body>
+</html>
+

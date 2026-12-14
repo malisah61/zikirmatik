@@ -1,0 +1,13 @@
+# İmza anahtarı ve şifreler ASLA bu (herkese açık) depoya konmaz
+*.p12
+*.jks
+*.keystore
+voltbuilder.json
+
+# Cordova'nın derleme sırasında ürettikleri
+platforms/
+plugins/
+node_modules/
+package.json
+package-lock.json
+cikti/
