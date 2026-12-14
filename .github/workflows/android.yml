@@ -48,7 +48,7 @@ jobs:
       - name: Sürüm bilgisi
         id: ver
         run: |
-          V=$(grep -o 'version="[0-9.]*"' config.xml | head -1 | cut -d'"' -f2)
+          V=$(grep -o '<widget[^>]*' config.xml | grep -o ' version="[^"]*"' | cut -d'"' -f2)
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
       - name: Imzali surum (AAB + APK)
