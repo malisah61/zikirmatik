@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android" id="com.mehmetalisahin.zikirmatikpro" version="1.2.0">
-    <name>Zikirmatik Pro</name>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android" id="com.mehmetalisahin.zikirmatikpro" version="1.2.1">
+    <name>Zikirmatik</name>
     <description>Namaz vakitli, takvimli gelişmiş zikirmatik uygulaması.</description>
     <author>Mehmet Ali Şahin</author>
     
@@ -13,7 +13,6 @@
 
     <!-- Gerekli Eklentiler -->
     <plugin name="cordova-plugin-geolocation" source="npm" />
-    <plugin name="cordova-plugin-vibration" source="npm" />
     <plugin name="cordova-plugin-x-socialsharing" source="npm" />
 
     <!-- Ana ekran widget'ı (bu depodaki kendi eklentimiz) -->

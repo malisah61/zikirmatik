@@ -8,6 +8,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
+import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.widget.RemoteViews;
 
 import java.text.SimpleDateFormat;
@@ -46,6 +50,33 @@ public class ZikirWidgetProvider extends AppWidgetProvider {
                 .putString("date", today)
                 .apply();
             updateAll(context);
+            if (prefs.getBoolean("vib", true)) vibrate(context, new long[] { 0, 30 });
+        }
+    }
+
+    // Uygulama ve widget için ortak titreşim (Android 6-16 uyumlu)
+    @SuppressWarnings("deprecation")
+    public static void vibrate(Context context, long[] pattern) {
+        try {
+            Vibrator vib;
+            if (Build.VERSION.SDK_INT >= 31) {
+                VibratorManager vm = (VibratorManager) context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                vib = vm != null ? vm.getDefaultVibrator() : null;
+            } else {
+                vib = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+            }
+            if (vib == null || !vib.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                if (pattern.length == 2) {
+                    vib.vibrate(VibrationEffect.createOneShot(Math.max(1, pattern[1]), VibrationEffect.DEFAULT_AMPLITUDE));
+                } else {
+                    vib.vibrate(VibrationEffect.createWaveform(pattern, -1));
+                }
+            } else {
+                vib.vibrate(pattern, -1);
+            }
+        } catch (Exception e) {
+            // titreşim yoksa sessizce geç
         }
     }
 

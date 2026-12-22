@@ -178,8 +178,8 @@
 
     <div class="input-group">
         <label style="display:flex; justify-content:space-between; margin-bottom:15px; font-weight:bold;"><span>🌙 Gece Modu</span><input type="checkbox" id="dark-on" onchange="toggleDarkMode()"></label>
-        <label style="display:flex; justify-content:space-between; margin-bottom:15px; font-weight:bold;"><span>🔊 Tıklama Sesi</span><input type="checkbox" id="s-on" onchange="save()"></label>
-        <label style="display:flex; justify-content:space-between; margin-bottom:15px; font-weight:bold;"><span>📳 Akıllı Titreşim</span><input type="checkbox" id="v-on" onchange="save()"></label>
+        <label style="display:flex; justify-content:space-between; margin-bottom:15px; font-weight:bold;"><span>🔊 Tıklama Sesi</span><input type="checkbox" id="s-on" onchange="setSetting('sound', this.checked)"></label>
+        <label style="display:flex; justify-content:space-between; margin-bottom:15px; font-weight:bold;"><span>📳 Akıllı Titreşim</span><input type="checkbox" id="v-on" onchange="setSetting('vib', this.checked)"></label>
         
         <button class="nav-btn" style="width: 100%; background: var(--primary); color: white; border: none; margin-top: 10px;" onclick="askLocation()">📍 Konumu Güncelle (Vakit İçin)</button>
     </div>
@@ -249,7 +249,7 @@
             db.items.forEach(it => { if (it.history && it.history[d]) today += (it.history[d].total || 0); });
             ZikirWidget.update({
                 name: z ? z.name : "", count: z ? z.total : 0, target: z ? (z.target || 0) : 0,
-                color: z ? z.color : "#0f5132", today: today, streak: db.settings.streak || 0, date: d
+                color: z ? z.color : "#0f5132", today: today, streak: db.settings.streak || 0, date: d, vib: !!db.settings.vib
             });
         } catch (e) { console.log("Widget güncellenemedi", e); }
     }
@@ -336,9 +336,18 @@
     // Titreşim: Android'de desenli; iPhone sistemi süre/desen desteklemediği için sadece önemli anlarda (hedef, 33'ün katı) kısa titreşim
     function buzz(pattern, important) {
         try {
+            if (!isIOS() && window.ZikirWidget && ZikirWidget.vibrate) { ZikirWidget.vibrate(pattern); return; }
+            if (!navigator.vibrate) return;
             if (isIOS()) { if (important) navigator.vibrate(1); }
             else navigator.vibrate(pattern);
         } catch (e) {}
+    }
+
+    // Ayarlar: ses ve titreşim anahtarları
+    function setSetting(key, val) {
+        db.settings[key] = !!val; save();
+        if (key === 'sound' && val) playClick();
+        if (key === 'vib' && val) buzz(80, true);
     }
 
     function handleTap() {
@@ -348,7 +357,7 @@
         let d = getTodayString(), aktifVakit = getAktifVakit();
         initDateHistory(z, d); z.history[d].total++; z.history[d][aktifVakit] = (z.history[d][aktifVakit] || 0) + 1;
 
-        if(db.settings.vib && navigator.vibrate) {
+        if(db.settings.vib) {
             if(z.target > 0 && z.total === z.target) { buzz([200, 100, 200, 100, 200], true); setTimeout(() => alert("Hedefe ulaşıldı! Maşallah."), 50); } 
             else if (z.target > 0 && z.target - z.total === 3) { buzz([50, 50, 50], true); } 
             else if (z.total % 33 === 0 && z.total !== 0) { buzz(100, true); } 
