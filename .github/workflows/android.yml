@@ -45,6 +45,7 @@ jobs:
           cordova prepare android
           cordova plugin add ./plugins-src/zikir-widget
           cordova plugin ls
+          bash scripts/insets-duzelt.sh
 
       - name: Sürüm bilgisi
         id: ver
@@ -114,6 +115,7 @@ jobs:
           cordova platform add android@15.1.0
           cordova prepare android
           cordova plugin add ./plugins-src/zikir-widget
+          bash scripts/insets-duzelt.sh
           cordova build android --debug
           mkdir -p cikti
           cp platforms/android/app/build/outputs/apk/debug/*.apk cikti/zikirmatik-test-reklam.apk
