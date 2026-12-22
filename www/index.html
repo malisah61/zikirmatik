@@ -362,6 +362,7 @@
     }
 
     document.addEventListener('deviceready', () => {
+        syncWidget();
         consumeWidgetTaps();
         document.addEventListener('resume', consumeWidgetTaps, false);
         document.addEventListener('pause', syncWidget, false);
@@ -642,7 +643,11 @@
     checkDayChange(); updateUI(); fetchPrayerTimes();
     setInterval(() => { checkDayChange(); renderPrayerTimesUI(); }, 60000);
 
-        if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.log(err)));
+        // Eski çevrimdışı önbelleği (service worker) temizle: güncellemelerin hemen görünmesi için
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+            if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
+        }
 </script>
 
 <script src="cordova.js"></script>
