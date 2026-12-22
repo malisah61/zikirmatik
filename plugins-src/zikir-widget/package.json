@@ -1,0 +1,8 @@
+{
+  "name": "cordova-plugin-zikir-widget",
+  "version": "1.0.0",
+  "description": "Zikirmatik Pro ana ekran widget'ı (Android)",
+  "cordova": { "id": "cordova-plugin-zikir-widget", "platforms": ["android"] },
+  "keywords": ["ecosystem:cordova", "cordova-android"],
+  "license": "MIT"
+}

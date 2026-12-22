@@ -1,0 +1,12 @@
+var exec = require('cordova/exec');
+
+module.exports = {
+    // Uygulamadaki güncel zikir bilgisini widget'a gönderir
+    update: function (state, ok, err) {
+        exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'update', [state]);
+    },
+    // Widget'taki +1 butonuna uygulama kapalıyken kaç kez basıldığını alır ve sıfırlar
+    consume: function (ok, err) {
+        exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'consume', []);
+    }
+};

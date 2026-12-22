@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        id="cordova-plugin-zikir-widget" version="1.0.0">
+    <name>ZikirWidget</name>
+    <description>Zikirmatik Pro ana ekran widget'ı (Android)</description>
+
+    <js-module src="www/zikirwidget.js" name="ZikirWidget">
+        <clobbers target="ZikirWidget" />
+    </js-module>
+
+    <platform name="android">
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="ZikirWidget">
+                <param name="android-package" value="com.mehmetalisahin.zikirwidget.ZikirWidgetPlugin" />
+            </feature>
+        </config-file>
+
+        <config-file target="AndroidManifest.xml" parent="/manifest/application">
+            <receiver android:name="com.mehmetalisahin.zikirwidget.ZikirWidgetProvider"
+                      android:exported="true"
+                      android:label="@string/zw_label">
+                <intent-filter>
+                    <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                </intent-filter>
+                <meta-data android:name="android.appwidget.provider"
+                           android:resource="@xml/zikir_widget_info" />
+            </receiver>
+        </config-file>
+
+        <source-file src="src/android/ZikirWidgetPlugin.java" target-dir="src/com/mehmetalisahin/zikirwidget" />
+        <source-file src="src/android/ZikirWidgetProvider.java" target-dir="src/com/mehmetalisahin/zikirwidget" />
+
+        <resource-file src="res/layout/zikir_widget.xml" target="res/layout/zikir_widget.xml" />
+        <resource-file src="res/drawable/zw_bg.xml" target="res/drawable/zw_bg.xml" />
+        <resource-file src="res/drawable/zw_plus_bg.xml" target="res/drawable/zw_plus_bg.xml" />
+        <resource-file src="res/xml/zikir_widget_info.xml" target="res/xml/zikir_widget_info.xml" />
+        <resource-file src="res/values/zw_strings.xml" target="res/values/zw_strings.xml" />
+    </platform>
+</plugin>

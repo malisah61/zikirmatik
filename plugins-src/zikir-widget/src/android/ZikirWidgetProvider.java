@@ -1,0 +1,125 @@
+package com.mehmetalisahin.zikirwidget;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.Resources;
+import android.widget.RemoteViews;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+public class ZikirWidgetProvider extends AppWidgetProvider {
+
+    public static final String PREFS = "zikir_widget";
+    public static final String ACTION_PLUS = "com.mehmetalisahin.zikirwidget.PLUS";
+
+    @Override
+    public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
+        for (int id : appWidgetIds) {
+            manager.updateAppWidget(id, build(context));
+        }
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        super.onReceive(context, intent);
+        if (intent != null && ACTION_PLUS.equals(intent.getAction())) {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            String today = todayString();
+            int count = prefs.getInt("count", 0);
+            int todayTotal = prefs.getInt("today", 0);
+            if (!today.equals(prefs.getString("date", ""))) {
+                // Yeni gün: uygulamadaki gibi sayaç sıfırdan başlar
+                count = 0;
+                todayTotal = 0;
+            }
+            prefs.edit()
+                .putInt("pending", prefs.getInt("pending", 0) + 1)
+                .putInt("count", count + 1)
+                .putInt("today", todayTotal + 1)
+                .putString("date", today)
+                .apply();
+            updateAll(context);
+        }
+    }
+
+    public static void updateAll(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] ids = manager.getAppWidgetIds(new ComponentName(context, ZikirWidgetProvider.class));
+        if (ids == null || ids.length == 0) return;
+        RemoteViews views = build(context);
+        for (int id : ids) {
+            manager.updateAppWidget(id, views);
+        }
+    }
+
+    private static String todayString() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    }
+
+    private static int resId(Context context, String name, String type) {
+        Resources res = context.getResources();
+        return res.getIdentifier(name, type, context.getPackageName());
+    }
+
+    static RemoteViews build(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String pkg = context.getPackageName();
+        RemoteViews v = new RemoteViews(pkg, resId(context, "zikir_widget", "layout"));
+
+        String name = prefs.getString("name", "");
+        int count = prefs.getInt("count", 0);
+        int target = prefs.getInt("target", 0);
+        int todayTotal = prefs.getInt("today", 0);
+        int streak = prefs.getInt("streak", 0);
+        if (!todayString().equals(prefs.getString("date", ""))) {
+            count = 0;
+            todayTotal = 0;
+        }
+
+        int nameId = resId(context, "zw_name", "id");
+        int countId = resId(context, "zw_count", "id");
+        int subId = resId(context, "zw_sub", "id");
+        int progressId = resId(context, "zw_progress", "id");
+        int rootId = resId(context, "zw_root", "id");
+        int plusId = resId(context, "zw_plus", "id");
+
+        if (name == null || name.length() == 0) {
+            v.setTextViewText(nameId, "Zikirmatik");
+            v.setTextViewText(countId, "0");
+            v.setTextViewText(subId, "Uygulamayı açıp bir zikir seçin");
+            v.setProgressBar(progressId, 100, 0, false);
+        } else {
+            v.setTextViewText(nameId, name);
+            v.setTextViewText(countId, target > 0 ? (count + " / " + target) : String.valueOf(count));
+            v.setTextViewText(subId, "Bugün: " + todayTotal + "   •   🔥 " + streak + " gün");
+            if (target > 0) {
+                v.setProgressBar(progressId, target, Math.min(count, target), false);
+            } else {
+                v.setProgressBar(progressId, 100, 0, false);
+            }
+        }
+
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+
+        // Widget'a dokununca uygulama açılır
+        Intent open = context.getPackageManager().getLaunchIntentForPackage(pkg);
+        if (open != null) {
+            open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            v.setOnClickPendingIntent(rootId, PendingIntent.getActivity(context, 0, open, flags));
+        }
+
+        // +1 butonu: uygulamayı açmadan zikir sayar
+        Intent plus = new Intent(context, ZikirWidgetProvider.class);
+        plus.setAction(ACTION_PLUS);
+        v.setOnClickPendingIntent(plusId, PendingIntent.getBroadcast(context, 1, plus, flags));
+
+        return v;
+    }
+}

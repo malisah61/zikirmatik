@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zw_label">Zikirmatik</string>
+    <string name="zw_desc">Aktif zikriniz, bugünkü toplam ve +1 butonu</string>
+</resources>

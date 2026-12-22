@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android" id="com.mehmetalisahin.zikirmatikpro" version="1.1.0">
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android" id="com.mehmetalisahin.zikirmatikpro" version="1.2.0">
     <name>Zikirmatik Pro</name>
     <description>Namaz vakitli, takvimli gelişmiş zikirmatik uygulaması.</description>
     <author>Mehmet Ali Şahin</author>
@@ -13,29 +13,21 @@
 
     <!-- Gerekli Eklentiler -->
     <plugin name="cordova-plugin-geolocation" source="npm" />
-    <plugin name="cordova-plugin-purchase" spec="^13.0.0" source="npm" />
     <plugin name="cordova-plugin-vibration" source="npm" />
     <plugin name="cordova-plugin-x-socialsharing" source="npm" />
-    <plugin name="cordova-plugin-consent" source="npm" />
-    
-    <!-- AdMob Reklamları (Kendi Uygulama Kimliğiniz) -->
-    <plugin name="admob-plus-cordova" source="npm">
-        <variable name="APP_ID_ANDROID" value="ca-app-pub-1056746977948425~3088615498" />
-        <!-- TODO iOS: AdMob'da iOS uygulaması oluşturunca buraya gerçek iOS uygulama kimliği yazılacak (şu an Google'ın test kimliği) -->
-        <variable name="APP_ID_IOS" value="ca-app-pub-3940256099942544~1458002511" />
-    </plugin>
+
+    <!-- Ana ekran widget'ı (bu depodaki kendi eklentimiz) -->
+    <plugin name="cordova-plugin-zikir-widget" spec="./plugins-src/zikir-widget" />
 
     <!-- Android Ayarları -->
     <platform name="android">
         <icon src="res/icon.png" />
         <preference name="android-targetSdkVersion" value="36" />
-        <preference name="GradlePluginKotlinEnabled" value="true" />
         <preference name="AndroidWindowSplashScreenBackground" value="#0f5132" />
         <config-file target="AndroidManifest.xml" parent="/*">
             <uses-permission android:name="android.permission.VIBRATE" />
             <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
             <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-            <uses-permission android:name="com.android.vending.BILLING" />
         </config-file>
     </platform>
 
@@ -46,22 +38,11 @@
         <edit-config target="NSLocationWhenInUseUsageDescription" file="*-Info.plist" mode="merge">
             <string>Namaz vakitlerini bulunduğunuz yere göre gösterebilmek için konumunuz kullanılır.</string>
         </edit-config>
-        <edit-config target="NSUserTrackingUsageDescription" file="*-Info.plist" mode="merge">
-            <string>Size daha ilgili reklamlar gösterebilmek ve uygulamayı ücretsiz tutabilmek için kullanılır.</string>
-        </edit-config>
         <edit-config target="NSPhotoLibraryAddUsageDescription" file="*-Info.plist" mode="merge">
             <string>Yedek dosyanızı kaydedebilmeniz için kullanılır.</string>
         </edit-config>
         <config-file target="*-Info.plist" parent="ITSAppUsesNonExemptEncryption">
             <false/>
-        </config-file>
-        <config-file target="*-Info.plist" parent="SKAdNetworkItems">
-            <array>
-                <dict>
-                    <key>SKAdNetworkIdentifier</key>
-                    <string>cstr6suwn9.skadnetwork</string>
-                </dict>
-            </array>
         </config-file>
     </platform>
 </widget>

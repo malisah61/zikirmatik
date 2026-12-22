@@ -171,13 +171,11 @@
     <button class="nav-btn" onclick="showPage('home-page')" style="width: max-content;">⬅️ Geri</button>
     <h3>Ayarlar</h3>
     
-    <div class="premium-card" id="premium-section">
-        <h3 style="margin-top:0; color: var(--gold);">💎 Premium Zikirmatik</h3>
-        <p style="font-size: 0.85rem; color: var(--sub-text);">Tek seferlik ödeme ile alt kısımdaki reklamları sonsuza dek kaldırın ve projeye destek olun.</p>
-        <button class="nav-btn" style="background: var(--gold); color: white; border: none; width: 100%; font-size: 1.1rem; padding: 12px;" onclick="buyPremium()">Reklamları Kaldır</button>
-        <button onclick="restorePurchases()" style="margin-top:10px; background:transparent; border:none; color:var(--sub-text); text-decoration:underline; font-size:0.85rem; cursor:pointer;">Satın alımları geri yükle</button>
+    <div class="premium-card" id="widget-info">
+        <h3 style="margin-top:0; color: var(--gold);">📱 Ana Ekran Widget'ı</h3>
+        <p style="font-size: 0.85rem; color: var(--sub-text); margin-bottom:0;">Ana ekranda boş bir yere basılı tutun → <b>Widget'lar</b> → <b>Zikirmatik</b>'i sürükleyip bırakın. Widget'taki <b>+1</b> butonu ile uygulamayı açmadan zikir çekebilirsiniz.</p>
     </div>
-    
+
     <div class="input-group">
         <label style="display:flex; justify-content:space-between; margin-bottom:15px; font-weight:bold;"><span>🌙 Gece Modu</span><input type="checkbox" id="dark-on" onchange="toggleDarkMode()"></label>
         <label style="display:flex; justify-content:space-between; margin-bottom:15px; font-weight:bold;"><span>🔊 Tıklama Sesi</span><input type="checkbox" id="s-on" onchange="save()"></label>
@@ -237,91 +235,44 @@
     ];
 
     // ==========================================
-    // ADMOB & IN-APP PURCHASE (CORDOVA) ENTEGRASYONU
+    // ANA EKRAN WİDGET'I (ANDROID) — reklamsız sürüm
     // ==========================================
-    const IAP_PRODUCT_ID = "com.mehmetalisahin.zikirmatikpro.removeads";
-    // Reklam birimleri (platforma göre)
-    const ADMOB_BANNER_ANDROID = "ca-app-pub-1056746977948425/9627239153";
-    // TODO iOS: AdMob'da iOS uygulaması + banner birimi oluşturunca buraya gerçek ID yazılacak (şu an Google'ın test ID'si)
-    const ADMOB_BANNER_IOS = "ca-app-pub-3940256099942544/2934735716";
-    let bannerAd = null;
-
     function isIOS() { return !!(window.cordova && window.cordova.platformId === 'ios'); }
-    function storePlatform() { return isIOS() ? CdvPurchase.Platform.APPLE_APPSTORE : CdvPurchase.Platform.GOOGLE_PLAY; }
 
-    function grantPremium(showThanks) {
-        const wasPremium = db.settings.isPremium;
-        db.settings.isPremium = true;
-        save(); updateUI();
-        if (bannerAd) { bannerAd.hide().catch(() => {}); }
-        if (showThanks && !wasPremium) alert("Teşekkürler! Premium aktif edildi ve reklamlar kaldırıldı.");
+    // Uygulamadaki güncel durumu widget'a gönderir
+    function syncWidget() {
+        if (!window.ZikirWidget) return;
+        try {
+            const d = getTodayString();
+            const z = db.items[db.activeIdx];
+            let today = 0;
+            db.items.forEach(it => { if (it.history && it.history[d]) today += (it.history[d].total || 0); });
+            ZikirWidget.update({
+                name: z ? z.name : "", count: z ? z.total : 0, target: z ? (z.target || 0) : 0,
+                color: z ? z.color : "#0f5132", today: today, streak: db.settings.streak || 0, date: d
+            });
+        } catch (e) { console.log("Widget güncellenemedi", e); }
     }
 
-    async function startAds() {
-        if (db.settings.isPremium || !window.admob) return;
-        try {
-            // iOS: Apple'ın zorunlu takip izni (ATT) penceresi reklamlardan önce sorulur
-            if (isIOS() && window.consent && consent.requestTrackingAuthorization) {
-                await new Promise(r => setTimeout(r, 1000));
-                try { await consent.requestTrackingAuthorization(); } catch (e) { console.log("ATT hatası: ", e); }
-            }
-            await admob.start();
-            if (db.settings.isPremium) return;
-            bannerAd = new admob.BannerAd({ adUnitId: isIOS() ? ADMOB_BANNER_IOS : ADMOB_BANNER_ANDROID, position: 'bottom' });
-            await bannerAd.show();
-            // Satın alma bilgisi reklamdan sonra gelirse banner'ı hemen gizle
-            if (db.settings.isPremium && bannerAd) bannerAd.hide().catch(() => {});
-        } catch (e) { console.log("AdMob Yüklenemedi: ", e); }
+    // Uygulama kapalıyken widget'taki +1'e basılan sayıları aktif zikre ekler
+    function consumeWidgetTaps() {
+        if (!window.ZikirWidget) return;
+        ZikirWidget.consume(n => {
+            n = parseInt(n, 10) || 0;
+            if (n <= 0 || db.items.length === 0) { syncWidget(); return; }
+            checkDayChange(); updateStreak();
+            const z = db.items[db.activeIdx], d = getTodayString(), v = getAktifVakit();
+            z.total += n; initDateHistory(z, d);
+            z.history[d].total += n; z.history[d][v] = (z.history[d][v] || 0) + n;
+            updateUI(); save();
+        });
     }
 
     document.addEventListener('deviceready', () => {
-
-        // 1. Satın Alma (cordova-plugin-purchase v13 API) — Google Play ve App Store
-        if (window.CdvPurchase) {
-            const { store, ProductType } = CdvPurchase;
-            store.register([{ id: IAP_PRODUCT_ID, type: ProductType.NON_CONSUMABLE, platform: storePlatform() }]);
-            store.error(err => console.log("Satın alma hatası: ", err));
-            store.when()
-                .approved(transaction => transaction.verify())
-                .verified(receipt => receipt.finish())
-                .finished(() => { if (store.owned(IAP_PRODUCT_ID)) grantPremium(true); })
-                .receiptUpdated(() => { if (store.owned(IAP_PRODUCT_ID)) grantPremium(false); });
-            store.initialize([storePlatform()]);
-        }
-
-        // 2. AdMob Banner
-        startAds();
+        consumeWidgetTaps();
+        document.addEventListener('resume', consumeWidgetTaps, false);
+        document.addEventListener('pause', syncWidget, false);
     }, false);
-
-    function buyPremium() {
-        if (db.settings.isPremium) { alert("Zaten Premium üyesiniz!"); return; }
-        if (!window.CdvPurchase) { alert("Satın alma işlemi sadece mağazadan indirilen uygulamada yapılabilir."); return; }
-        const { store } = CdvPurchase;
-        const product = store.get(IAP_PRODUCT_ID, storePlatform());
-        const offer = product && product.getOffer();
-        if (offer) {
-            offer.order().then(err => { if (err && err.code !== CdvPurchase.ErrorCode.PAYMENT_CANCELLED) alert("Satın alma başarısız: " + err.message); });
-        } else {
-            alert("Ürün bilgisi yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.");
-        }
-    }
-
-    // Apple zorunlu tutar: daha önce yapılmış satın alımı geri yükleme
-    function restorePurchases() {
-        if (db.settings.isPremium) { alert("Premium zaten aktif."); return; }
-        if (!window.CdvPurchase) { alert("Bu işlem sadece mağazadan indirilen uygulamada yapılabilir."); return; }
-        const { store } = CdvPurchase;
-        store.restorePurchases().then(() => {
-            setTimeout(() => {
-                if (store.owned(IAP_PRODUCT_ID)) grantPremium(true);
-                else alert("Bu hesapta geri yüklenecek bir satın alım bulunamadı.");
-            }, 1500);
-        }).catch(() => alert("Satın alımlar geri yüklenemedi. Lütfen tekrar deneyin."));
-    }
-
-    // ==========================================
-    // TEMEL FONKSİYONLAR
-    // ==========================================
 
     function getContrastColor(hexColor) {
         const hex = hexColor.replace('#', '');
@@ -571,9 +522,6 @@
         db.settings.darkMode ? document.body.classList.add('dark-mode') : document.body.classList.remove('dark-mode');
         document.getElementById('streak-display').innerText = `🔥 Seri: ${db.settings.streak || 0} Gün`;
 
-        // Premium Kutusunu Gizleme Kontrolü
-        if(db.settings.isPremium) document.getElementById('premium-section').style.display = "none";
-
         if(db.items.length === 0) { document.getElementById('active-title').innerText = "Zikir Seçin"; document.getElementById('count-display').innerText = "0"; document.getElementById('target-progress').style.width = "0%"; return; }
         let z = db.items[db.activeIdx];
         document.getElementById('active-title').innerText = z.name; document.getElementById('count-display').innerText = z.total;
@@ -583,7 +531,7 @@
         renderPrayerTimesUI();
     }
 
-    function save() { localStorage.setItem('zikirDB_v6', JSON.stringify(db)); }
+    function save() { localStorage.setItem('zikirDB_v6', JSON.stringify(db)); syncWidget(); }
     function askLocation() { if (navigator.geolocation) navigator.geolocation.getCurrentPosition(pos => { db.settings.lat = pos.coords.latitude; db.settings.lng = pos.coords.longitude; fetchPrayerTimes(); alert("Konum güncellendi!"); }, () => alert("İzin alınamadı.")); }
 
     checkDayChange(); updateUI(); fetchPrayerTimes();
