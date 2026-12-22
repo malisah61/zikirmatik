@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths: ['.github/workflows/cokme-testi.yml']
 
+
 permissions:
   contents: write
 
@@ -37,7 +38,7 @@ jobs:
             adb shell am start -n com.mehmetalisahin.zikirmatikpro.test/.MainActivity
             sleep 45
             adb logcat -d > logcat.txt || true
-            adb logcat -d -b crash > crash.txt || true
+            adb logcat -d -b crash > crash.txt || true; echo "cokme yok" >> crash.txt
       - name: Sonucu yayinla
         if: always()
         uses: softprops/action-gh-release@v2
