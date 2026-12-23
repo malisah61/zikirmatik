@@ -99,6 +99,16 @@ public class ZikirWidgetPlugin extends CordovaPlugin {
             return true;
         }
 
+        if ("openAppSettings".equals(action)) {
+            try {
+                Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                cordova.getActivity().startActivity(i);
+            } catch (Exception ignored) { }
+            callbackContext.success();
+            return true;
+        }
+
         if ("review".equals(action)) {
             final Activity act = cordova.getActivity();
             act.runOnUiThread(() -> {

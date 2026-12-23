@@ -14,6 +14,7 @@ module.exports = {
     floatStart: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'floatStart', []); },
     floatStop: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'floatStop', []); },
     floatStatus: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'floatStatus', []); },
+    openAppSettings: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'openAppSettings', []); },
     // Google Play uygulama içi puanlama penceresi
     review: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'review', []); },
     consume: function (ok, err) {

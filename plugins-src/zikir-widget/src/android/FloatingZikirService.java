@@ -6,8 +6,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.graphics.Canvas;
@@ -58,6 +60,22 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
     private ToneGenerator tone;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
+    // Ekran açılınca / kilit açılınca balonu geri getir (bazı telefonlar ekran kapanınca pencereyi kaldırıyor)
+    private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            handler.postDelayed(FloatingZikirService.this::syncVisibility, 400);
+        }
+    };
+
+    /** Uygulama görünür değilse ve balon açıksa balonu göster, aksi halde gizle. */
+    private void syncVisibility() {
+        if (!prefs.getBoolean("float_on", false)) return;
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) return;
+        if (prefs.getBoolean("app_visible", false)) removeBubble();
+        else if (!added || bubble == null || !bubble.isAttachedToWindow()) { added = false; addBubble(); }
+    }
+
     @Override
     public IBinder onBind(Intent intent) { return null; }
 
@@ -67,6 +85,13 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
         prefs = getSharedPreferences(ZikirWidgetProvider.PREFS, Context.MODE_PRIVATE);
         prefs.registerOnSharedPreferenceChangeListener(this);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        IntentFilter f = new IntentFilter();
+        f.addAction(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_USER_PRESENT);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(screenReceiver, f);
+        } catch (Exception ignored) { }
     }
 
     @Override
@@ -85,9 +110,9 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
         if (ACTION_HIDE.equals(action)) {
             removeBubble();
         } else if (ACTION_SHOW.equals(action)) {
-            addBubble();
+            syncVisibility();
         } else {
-            if (prefs.getBoolean("app_visible", false)) removeBubble(); else addBubble();
+            syncVisibility();
         }
         return START_STICKY;
     }
@@ -169,7 +194,8 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences sp, String key) {
-        handler.post(this::refresh);
+        if ("app_visible".equals(key)) handler.post(this::syncVisibility);
+        else handler.post(this::refresh);
     }
 
     private void playClick(boolean done) {
@@ -327,6 +353,7 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
     @Override
     public void onDestroy() {
         prefs.unregisterOnSharedPreferenceChangeListener(this);
+        try { unregisterReceiver(screenReceiver); } catch (Exception ignored) { }
         removeBubble();
         if (tone != null) { try { tone.release(); } catch (Exception ignored) { } tone = null; }
         super.onDestroy();

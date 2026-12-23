@@ -174,6 +174,8 @@
         <h3 style="margin-top:0; color: var(--gold);">🫧 Kayan Zikirmatik</h3>
         <label style="display:flex; justify-content:space-between; align-items:center; font-weight:bold; margin-bottom:8px;"><span>Diğer uygulamalarda göster</span><input type="checkbox" id="float-on" onchange="toggleFloat(this.checked)"></label>
         <p style="font-size: 0.85rem; color: var(--sub-text); margin:0;">Uygulamadan çıkınca ekranın kenarında küçük bir zikirmatik balonu kalır. <b>Dokun</b> = +1, <b>sürükle</b> = taşı, <b>basılı tut</b> = menü (uygulamaya dön / kapat). Ses, titreşim ve hedef uygulamadaki ayarlarınla çalışır.</p>
+        <p style="font-size: 0.8rem; color: var(--sub-text); margin:8px 0 0;">Balon uygulamanın içindeyken gizlenir, uygulamadan çıkınca görünür.</p>
+        <p style="font-size: 0.8rem; color: var(--sub-text); margin:6px 0 0;">Ekran kapanınca kayboluyorsa: <b>Pil tasarrufu → Kısıtlama yok</b> yapın (Xiaomi'de ayrıca <b>Otomatik başlatma</b>'yı açın). <a href="#" onclick="ZikirWidget.openAppSettings(); return false;" style="color: var(--gold); font-weight:bold;">Ayarları aç</a></p>
         <p id="float-hint" style="font-size: 0.8rem; color: var(--danger); margin:8px 0 0; display:none;">Açılan ekranda <b>Zikirmatik</b> için <b>"Diğer uygulamaların üzerinde göster"</b> iznini açıp geri dönün.</p>
     </div>
     <div class="premium-card" id="widget-info">
@@ -289,11 +291,22 @@
             if (st.on || st.permission) document.getElementById('float-hint').style.display = 'none';
         });
     }
+    function showToastMsg(t) {
+        let el = document.getElementById('float-toast');
+        if (!el) {
+            el = document.createElement('div'); el.id = 'float-toast';
+            el.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(30,30,30,.92);color:#fff;padding:12px 18px;border-radius:14px;font-size:.9rem;z-index:9999;max-width:85%;text-align:center;transition:opacity .3s';
+            document.body.appendChild(el);
+        }
+        el.textContent = t; el.style.opacity = '1';
+        clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = '0'; }, 3500);
+    }
     function toggleFloat(on) {
         if (!window.ZikirWidget) return;
         if (on) {
             ZikirWidget.floatStart(function (r) {
                 if (r === 'permission') document.getElementById('float-hint').style.display = 'block';
+                else showToastMsg('🫧 Balon açıldı. Uygulamadan çıkınca ekranın kenarında görünecek.');
             });
         } else {
             ZikirWidget.floatStop();
