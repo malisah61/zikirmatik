@@ -56,8 +56,14 @@ public class ZikirWidgetProvider extends AppWidgetProvider {
             .putString("date", today)
             .apply();
         updateAll(context);
-        if (prefs.getBoolean("vib", true)) vibrate(context, new long[] { 0, 30 });
-        return count + 1;
+        int n = count + 1, target = prefs.getInt("target", 0);
+        if (prefs.getBoolean("vib", true)) {
+            // Uygulamadaki gibi: hedefte uzun, hedefe 3 kala kısa üçlü titreşim
+            if (target > 0 && n == target) vibrate(context, new long[] { 0, 200, 100, 200, 100, 200 });
+            else if (target > 0 && target - n == 3) vibrate(context, new long[] { 0, 50, 50, 50 });
+            else vibrate(context, new long[] { 0, 30 });
+        }
+        return n;
     }
 
     // Uygulama ve widget için ortak titreşim (Android 6-16 uyumlu)

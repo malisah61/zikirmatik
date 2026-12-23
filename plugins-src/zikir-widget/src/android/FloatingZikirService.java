@@ -10,10 +10,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.PixelFormat;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -26,12 +31,12 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
+import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 /**
  * Kayan zikirmatik: diğer uygulamaların üzerinde duran, sürüklenebilen küçük gri balon.
- * Dokun = +1, sürükle = taşı (bırakınca kenara yapışır), basılı tut = kapat.
+ * Dokun = +1, sürükle = taşı (bırakınca kenara yapışır), basılı tut = menü (Uygulamaya dön / Kapat).
  * Uygulama ön plandayken gizlenir, uygulamadan çıkınca görünür.
  */
 public class FloatingZikirService extends Service implements SharedPreferences.OnSharedPreferenceChangeListener {
@@ -45,10 +50,12 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
     private static final int NOTIF_ID = 4711;
 
     private WindowManager wm;
-    private TextView bubble;
+    private BubbleView bubble;
     private WindowManager.LayoutParams lp;
+    private View menu;
     private SharedPreferences prefs;
     private boolean added = false;
+    private ToneGenerator tone;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     @Override
@@ -80,7 +87,6 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
         } else if (ACTION_SHOW.equals(action)) {
             addBubble();
         } else {
-            // START: uygulama açıkken başlatılır; balon uygulamadan çıkınca görünür
             if (prefs.getBoolean("app_visible", false)) removeBubble(); else addBubble();
         }
         return START_STICKY;
@@ -102,7 +108,7 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         b.setSmallIcon(getApplicationInfo().icon)
          .setContentTitle("Kayan zikirmatik açık")
-         .setContentText("Kapatmak için dokunun ya da balona basılı tutun")
+         .setContentText("Kapatmak için balona basılı tutun")
          .setOngoing(true)
          .setContentIntent(openPi)
          .addAction(new Notification.Action.Builder(null, "Kapat", stopPi).build());
@@ -118,31 +124,23 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
     }
 
+    private int overlayType() {
+        return Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                                           : WindowManager.LayoutParams.TYPE_PHONE;
+    }
+
     private void addBubble() {
         if (added) { refresh(); return; }
-        int size = dp(62);
-        bubble = new TextView(this);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(Color.argb(170, 40, 40, 40));
-        bg.setStroke(dp(2), Color.argb(150, 255, 255, 255));
-        bubble.setBackground(bg);
-        bubble.setGravity(Gravity.CENTER);
-        bubble.setTextColor(Color.WHITE);
-        bubble.setTypeface(Typeface.DEFAULT_BOLD);
-        bubble.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        bubble.setAlpha(0.85f);
-
-        int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                                               : WindowManager.LayoutParams.TYPE_PHONE;
-        lp = new WindowManager.LayoutParams(size, size, type,
+        int size = dp(68);
+        bubble = new BubbleView(this);
+        bubble.setAlpha(0.88f);
+        lp = new WindowManager.LayoutParams(size, size, overlayType(),
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
         DisplayMetrics dm = getResources().getDisplayMetrics();
         lp.x = prefs.getInt("float_x", dm.widthPixels - size);
         lp.y = prefs.getInt("float_y", dm.heightPixels / 3);
-
         bubble.setOnTouchListener(new DragTouch());
         try {
             wm.addView(bubble, lp);
@@ -154,6 +152,7 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
     }
 
     private void removeBubble() {
+        hideMenu();
         if (added && bubble != null) {
             try { wm.removeView(bubble); } catch (Exception ignored) { }
         }
@@ -165,13 +164,93 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
         if (bubble == null) return;
         int count = prefs.getInt("count", 0);
         if (!ZikirWidgetProvider.todayString().equals(prefs.getString("date", ""))) count = 0;
-        bubble.setText(String.valueOf(count));
-        bubble.setTextSize(TypedValue.COMPLEX_UNIT_SP, count >= 10000 ? 12 : count >= 1000 ? 14 : 17);
+        bubble.set(count, prefs.getInt("target", 0));
     }
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences sp, String key) {
         handler.post(this::refresh);
+    }
+
+    private void playClick(boolean done) {
+        if (!prefs.getBoolean("sound", true)) return;
+        try {
+            if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 45);
+            tone.startTone(done ? ToneGenerator.TONE_PROP_ACK : ToneGenerator.TONE_PROP_BEEP, done ? 250 : 60);
+        } catch (Exception ignored) { }
+    }
+
+    private void tap(View v) {
+        int n = ZikirWidgetProvider.plusOne(this);
+        int target = prefs.getInt("target", 0);
+        playClick(target > 0 && n == target);
+        v.animate().scaleX(0.86f).scaleY(0.86f).setDuration(60)
+         .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(90).start()).start();
+    }
+
+    // ---------- Basılı tutunca açılan menü ----------
+    private TextView menuButton(String text, View.OnClickListener l) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(dp(18), dp(12), dp(18), dp(12));
+        t.setOnClickListener(l);
+        return t;
+    }
+
+    private void showMenu() {
+        hideMenu();
+        if (lp == null) return;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.argb(235, 30, 30, 30));
+        bg.setCornerRadius(dp(16));
+        box.setBackground(bg);
+        box.setPadding(dp(4), dp(4), dp(4), dp(4));
+
+        box.addView(menuButton("📱  Uygulamaya dön", v -> {
+            hideMenu();
+            Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
+            if (open != null) {
+                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                try { startActivity(open); } catch (Exception ignored) { }
+            }
+        }));
+        box.addView(menuButton("✖  Balonu kapat", v -> {
+            prefs.edit().putBoolean("float_on", false).apply();
+            stopSelfSafely();
+        }));
+        box.addView(menuButton("↩  Vazgeç", v -> hideMenu()));
+
+        WindowManager.LayoutParams mp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                PixelFormat.TRANSLUCENT);
+        mp.gravity = Gravity.TOP | Gravity.START;
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        boolean left = lp.x + lp.width / 2 < dm.widthPixels / 2;
+        box.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int mw = box.getMeasuredWidth(), mh = box.getMeasuredHeight();
+        mp.x = left ? lp.x + lp.width + dp(6) : lp.x - mw - dp(6);
+        mp.y = Math.max(0, Math.min(lp.y + lp.height / 2 - mh / 2, dm.heightPixels - mh));
+        box.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { hideMenu(); return true; }
+            return false;
+        });
+        try {
+            wm.addView(box, mp);
+            menu = box;
+        } catch (Exception ignored) { }
+    }
+
+    private void hideMenu() {
+        if (menu != null) {
+            try { wm.removeView(menu); } catch (Exception ignored) { }
+            menu = null;
+        }
     }
 
     private class DragTouch implements View.OnTouchListener {
@@ -181,21 +260,20 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
         private final int slop = ViewConfiguration.get(FloatingZikirService.this).getScaledTouchSlop();
         private final Runnable longPress = () -> {
             longPressed = true;
-            ZikirWidgetProvider.vibrate(FloatingZikirService.this, new long[] { 0, 60 });
-            Toast.makeText(FloatingZikirService.this, "Kayan zikirmatik kapatıldı", Toast.LENGTH_SHORT).show();
-            prefs.edit().putBoolean("float_on", false).apply();
-            stopSelfSafely();
+            ZikirWidgetProvider.vibrate(FloatingZikirService.this, new long[] { 0, 40 });
+            showMenu();
         };
 
         @Override
         public boolean onTouch(View v, MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    hideMenu();
                     downRawX = e.getRawX(); downRawY = e.getRawY();
                     startX = lp.x; startY = lp.y;
                     dragging = false; longPressed = false;
                     v.setAlpha(1f);
-                    handler.postDelayed(longPress, 800);
+                    handler.postDelayed(longPress, 650);
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     float dx = e.getRawX() - downRawX, dy = e.getRawY() - downRawY;
@@ -212,15 +290,10 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     handler.removeCallbacks(longPress);
+                    v.setAlpha(0.88f);
                     if (longPressed) return true;
-                    v.setAlpha(0.85f);
-                    if (dragging) {
-                        snapToEdge();
-                    } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-                        ZikirWidgetProvider.plusOne(FloatingZikirService.this);
-                        v.animate().scaleX(0.85f).scaleY(0.85f).setDuration(60)
-                         .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(90).start()).start();
-                    }
+                    if (dragging) snapToEdge();
+                    else if (e.getActionMasked() == MotionEvent.ACTION_UP) tap(v);
                     return true;
             }
             return false;
@@ -255,6 +328,60 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
     public void onDestroy() {
         prefs.unregisterOnSharedPreferenceChangeListener(this);
         removeBubble();
+        if (tone != null) { try { tone.release(); } catch (Exception ignored) { } tone = null; }
         super.onDestroy();
+    }
+
+    /** Gri yuvarlak balon: ortada sayı, altında hedef, çevresinde ilerleme halkası. */
+    private class BubbleView extends View {
+        private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint big = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint small = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF oval = new RectF();
+        private int count, target;
+
+        BubbleView(Context c) {
+            super(c);
+            bg.setColor(Color.argb(185, 38, 38, 38));
+            track.setStyle(Paint.Style.STROKE);
+            track.setStrokeWidth(dp(3.5f));
+            track.setColor(Color.argb(90, 255, 255, 255));
+            ring.setStyle(Paint.Style.STROKE);
+            ring.setStrokeWidth(dp(3.5f));
+            ring.setStrokeCap(Paint.Cap.ROUND);
+            big.setColor(Color.WHITE);
+            big.setTypeface(Typeface.DEFAULT_BOLD);
+            big.setTextAlign(Paint.Align.CENTER);
+            small.setColor(Color.argb(210, 255, 255, 255));
+            small.setTextAlign(Paint.Align.CENTER);
+            small.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10, getResources().getDisplayMetrics()));
+        }
+
+        void set(int c, int t) { count = c; target = t; invalidate(); }
+
+        @Override
+        protected void onDraw(Canvas cv) {
+            float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
+            float r = Math.min(w, h) / 2f - dp(3);
+            cv.drawCircle(cx, cy, r, bg);
+            oval.set(cx - r, cy - r, cx + r, cy + r);
+            boolean done = target > 0 && count >= target;
+            cv.drawArc(oval, 0, 360, false, track);
+            if (target > 0) {
+                ring.setColor(done ? Color.rgb(250, 204, 21) : Color.rgb(52, 211, 153));
+                cv.drawArc(oval, -90, 360f * Math.min(1f, count / (float) target), false, ring);
+            }
+            String num = String.valueOf(count);
+            float sp = num.length() >= 5 ? 13 : num.length() == 4 ? 15 : 19;
+            big.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, getResources().getDisplayMetrics()));
+            if (target > 0) {
+                cv.drawText(num, cx, cy + big.getTextSize() * 0.15f, big);
+                cv.drawText(done ? "✓ " + target : "/ " + target, cx, cy + big.getTextSize() * 0.15f + small.getTextSize() * 1.25f, small);
+            } else {
+                cv.drawText(num, cx, cy + big.getTextSize() * 0.35f, big);
+            }
+        }
     }
 }

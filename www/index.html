@@ -173,7 +173,7 @@
     <div class="premium-card" id="float-info" style="display:none;">
         <h3 style="margin-top:0; color: var(--gold);">🫧 Kayan Zikirmatik</h3>
         <label style="display:flex; justify-content:space-between; align-items:center; font-weight:bold; margin-bottom:8px;"><span>Diğer uygulamalarda göster</span><input type="checkbox" id="float-on" onchange="toggleFloat(this.checked)"></label>
-        <p style="font-size: 0.85rem; color: var(--sub-text); margin:0;">Uygulamadan çıkınca ekranın kenarında küçük bir zikirmatik balonu kalır. <b>Dokun</b> = +1, <b>sürükle</b> = taşı, <b>basılı tut</b> = kapat.</p>
+        <p style="font-size: 0.85rem; color: var(--sub-text); margin:0;">Uygulamadan çıkınca ekranın kenarında küçük bir zikirmatik balonu kalır. <b>Dokun</b> = +1, <b>sürükle</b> = taşı, <b>basılı tut</b> = menü (uygulamaya dön / kapat). Ses, titreşim ve hedef uygulamadaki ayarlarınla çalışır.</p>
         <p id="float-hint" style="font-size: 0.8rem; color: var(--danger); margin:8px 0 0; display:none;">Açılan ekranda <b>Zikirmatik</b> için <b>"Diğer uygulamaların üzerinde göster"</b> iznini açıp geri dönün.</p>
     </div>
     <div class="premium-card" id="widget-info">
@@ -259,7 +259,7 @@
             db.items.forEach(it => { if (it.history && it.history[d]) today += (it.history[d].total || 0); });
             ZikirWidget.update({
                 name: z ? z.name : "", count: z ? z.total : 0, target: z ? (z.target || 0) : 0,
-                color: z ? z.color : "#0f5132", today: today, streak: db.settings.streak || 0, date: d, vib: !!db.settings.vib
+                color: z ? z.color : "#0f5132", today: today, streak: db.settings.streak || 0, date: d, vib: !!db.settings.vib, sound: !!db.settings.sound
             });
         } catch (e) { console.log("Widget güncellenemedi", e); }
     }
