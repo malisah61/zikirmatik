@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -170,12 +171,10 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
         bubble = new BubbleView(this);
         bubble.setAlpha(0.88f);
         lp = new WindowManager.LayoutParams(size, size, overlayType(),
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
-        DisplayMetrics dm = getResources().getDisplayMetrics();
-        lp.x = prefs.getInt("float_x", dm.widthPixels - size);
-        lp.y = prefs.getInt("float_y", dm.heightPixels / 3);
+        placeFromPrefs();
         bubble.setOnTouchListener(new DragTouch());
         try {
             wm.addView(bubble, lp);
@@ -185,6 +184,37 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
         } catch (Exception e) {
             added = false;
         }
+    }
+
+    /** Konum ekrana oranla saklanır (sol/sağ kenar + yükseklik oranı); dik/yatay her ekranda görünür kalır. */
+    private void placeFromPrefs() {
+        if (lp == null) return;
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        boolean right = prefs.getBoolean("float_right", true);
+        float fy = prefs.getFloat("float_fy", 0.33f);
+        fy = Math.max(0f, Math.min(1f, fy));
+        lp.x = right ? Math.max(0, dm.widthPixels - lp.width) : 0;
+        lp.y = (int) (fy * Math.max(0, dm.heightPixels - lp.height));
+    }
+
+    private void savePlace(boolean right) {
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int range = Math.max(1, dm.heightPixels - lp.height);
+        float fy = Math.max(0f, Math.min(1f, lp.y / (float) range));
+        prefs.edit().putBoolean("float_right", right).putFloat("float_fy", fy).apply();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // Ekran döndü (ör. YouTube tam ekran): balonu yeni ekranın içine yerleştir
+        handler.postDelayed(() -> {
+            hideMenu();
+            if (added && bubble != null) {
+                placeFromPrefs();
+                try { wm.updateViewLayout(bubble, lp); } catch (Exception ignored) { }
+            }
+        }, 150);
     }
 
     private void removeBubble() {
@@ -352,7 +382,7 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
             try { wm.updateViewLayout(bubble, lp); } catch (Exception ignored) { }
         });
         a.start();
-        prefs.edit().putInt("float_x", target).putInt("float_y", lp.y).apply();
+        savePlace(target > 0);
     }
 
     private void stopSelfSafely() {
