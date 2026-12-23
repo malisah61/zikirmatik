@@ -170,6 +170,12 @@
     <button class="nav-btn" onclick="showPage('home-page')" style="width: max-content;">⬅️ Geri</button>
     <h3>Ayarlar</h3>
     
+    <div class="premium-card" id="float-info" style="display:none;">
+        <h3 style="margin-top:0; color: var(--gold);">🫧 Kayan Zikirmatik</h3>
+        <label style="display:flex; justify-content:space-between; align-items:center; font-weight:bold; margin-bottom:8px;"><span>Diğer uygulamalarda göster</span><input type="checkbox" id="float-on" onchange="toggleFloat(this.checked)"></label>
+        <p style="font-size: 0.85rem; color: var(--sub-text); margin:0;">Uygulamadan çıkınca ekranın kenarında küçük bir zikirmatik balonu kalır. <b>Dokun</b> = +1, <b>sürükle</b> = taşı, <b>basılı tut</b> = kapat.</p>
+        <p id="float-hint" style="font-size: 0.8rem; color: var(--danger); margin:8px 0 0; display:none;">Açılan ekranda <b>Zikirmatik</b> için <b>"Diğer uygulamaların üzerinde göster"</b> iznini açıp geri dönün.</p>
+    </div>
     <div class="premium-card" id="widget-info">
         <h3 style="margin-top:0; color: var(--gold);">📱 Ana Ekran Widget'ı</h3>
         <p style="font-size: 0.85rem; color: var(--sub-text); margin-bottom:0;">Ana ekranda boş bir yere basılı tutun → <b>Widget'lar</b> → <b>Zikirmatik</b>'i sürükleyip bırakın. Widget'taki <b>+1</b> butonu ile uygulamayı açmadan zikir çekebilirsiniz.</p>
@@ -272,10 +278,54 @@
         });
     }
 
+    // ==========================================
+    // KAYAN ZİKİRMATİK (ANDROID)
+    // ==========================================
+    function refreshFloatUI() {
+        if (!window.ZikirWidget || isIOS()) return;
+        document.getElementById('float-info').style.display = 'block';
+        ZikirWidget.floatStatus(function (st) {
+            document.getElementById('float-on').checked = !!st.on;
+            if (st.on || st.permission) document.getElementById('float-hint').style.display = 'none';
+        });
+    }
+    function toggleFloat(on) {
+        if (!window.ZikirWidget) return;
+        if (on) {
+            ZikirWidget.floatStart(function (r) {
+                if (r === 'permission') document.getElementById('float-hint').style.display = 'block';
+            });
+        } else {
+            ZikirWidget.floatStop();
+            document.getElementById('float-hint').style.display = 'none';
+        }
+    }
+
+    // ==========================================
+    // PUAN İSTEME (Google Play uygulama içi)
+    // ==========================================
+    function maybeAskReview() {
+        if (!window.ZikirWidget || isIOS()) return;
+        const st = db.settings, now = Date.now(), DAY = 86400000;
+        if (!st.firstUse) { st.firstUse = now; save(); return; }
+        st.opens = (st.opens || 0) + 1; save();
+        const asked = st.reviewAsked || 0;
+        if (asked >= 2) return;
+        if (now - st.firstUse < 3 * DAY || st.opens < 5) return;
+        if (st.reviewAt && now - st.reviewAt < 60 * DAY) return;
+        setTimeout(function () {
+            ZikirWidget.review(function () {
+                st.reviewAsked = asked + 1; st.reviewAt = Date.now(); save();
+            });
+        }, 4000);
+    }
+
     document.addEventListener('deviceready', () => {
         syncWidget();
         consumeWidgetTaps();
-        document.addEventListener('resume', consumeWidgetTaps, false);
+        refreshFloatUI();
+        maybeAskReview();
+        document.addEventListener('resume', function () { consumeWidgetTaps(); refreshFloatUI(); }, false);
         document.addEventListener('pause', syncWidget, false);
     }, false);
 

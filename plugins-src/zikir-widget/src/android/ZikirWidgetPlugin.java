@@ -1,7 +1,16 @@
 package com.mehmetalisahin.zikirwidget;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+
+import com.google.android.play.core.review.ReviewInfo;
+import com.google.android.play.core.review.ReviewManager;
+import com.google.android.play.core.review.ReviewManagerFactory;
 
 import org.apache.cordova.CallbackContext;
 import org.apache.cordova.CordovaPlugin;
@@ -56,6 +65,95 @@ public class ZikirWidgetPlugin extends CordovaPlugin {
             return true;
         }
 
+        if ("floatStart".equals(action)) {
+            if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(ctx)) {
+                prefs.edit().putBoolean("float_want", true).apply();
+                try {
+                    Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.getPackageName()));
+                    cordova.getActivity().startActivity(i);
+                } catch (Exception e) {
+                    cordova.getActivity().startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
+                }
+                callbackContext.success("permission");
+                return true;
+            }
+            prefs.edit().putBoolean("float_on", true).putBoolean("float_want", false).apply();
+            startFloat(ctx, FloatingZikirService.ACTION_START, true);
+            callbackContext.success("on");
+            return true;
+        }
+
+        if ("floatStop".equals(action)) {
+            prefs.edit().putBoolean("float_on", false).putBoolean("float_want", false).apply();
+            try { ctx.stopService(new Intent(ctx, FloatingZikirService.class)); } catch (Exception ignored) { }
+            callbackContext.success("off");
+            return true;
+        }
+
+        if ("floatStatus".equals(action)) {
+            JSONObject r = new JSONObject();
+            r.put("on", prefs.getBoolean("float_on", false));
+            r.put("permission", Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx));
+            callbackContext.success(r);
+            return true;
+        }
+
+        if ("review".equals(action)) {
+            final Activity act = cordova.getActivity();
+            act.runOnUiThread(() -> {
+                try {
+                    final ReviewManager rm = ReviewManagerFactory.create(act);
+                    rm.requestReviewFlow().addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            ReviewInfo info = task.getResult();
+                            rm.launchReviewFlow(act, info).addOnCompleteListener(t2 -> callbackContext.success("done"));
+                        } else {
+                            callbackContext.error("unavailable");
+                        }
+                    });
+                } catch (Exception e) {
+                    callbackContext.error("unavailable");
+                }
+            });
+            return true;
+        }
+
         return false;
+    }
+
+    private static void startFloat(Context ctx, String action, boolean foregroundStart) {
+        try {
+            Intent i = new Intent(ctx, FloatingZikirService.class).setAction(action);
+            if (foregroundStart && Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
+            else ctx.startService(i);
+        } catch (Exception ignored) { }
+    }
+
+    private SharedPreferences prefs() {
+        return cordova.getActivity().getApplicationContext()
+            .getSharedPreferences(ZikirWidgetProvider.PREFS, Context.MODE_PRIVATE);
+    }
+
+    @Override
+    public void onResume(boolean multitasking) {
+        super.onResume(multitasking);
+        Context ctx = cordova.getActivity().getApplicationContext();
+        SharedPreferences p = prefs();
+        p.edit().putBoolean("app_visible", true).apply();
+        boolean can = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx);
+        if (p.getBoolean("float_want", false) && can) {
+            p.edit().putBoolean("float_on", true).putBoolean("float_want", false).apply();
+        }
+        // Uygulama açıkken balon gizlenir (servis çalışmaya devam eder)
+        if (p.getBoolean("float_on", false) && can) startFloat(ctx, FloatingZikirService.ACTION_START, true);
+    }
+
+    @Override
+    public void onPause(boolean multitasking) {
+        super.onPause(multitasking);
+        Context ctx = cordova.getActivity().getApplicationContext();
+        SharedPreferences p = prefs();
+        p.edit().putBoolean("app_visible", false).apply();
+        if (p.getBoolean("float_on", false)) startFloat(ctx, FloatingZikirService.ACTION_SHOW, false);
     }
 }

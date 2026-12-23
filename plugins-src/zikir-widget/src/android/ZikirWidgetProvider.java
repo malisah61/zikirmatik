@@ -34,24 +34,30 @@ public class ZikirWidgetProvider extends AppWidgetProvider {
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
         if (intent != null && ACTION_PLUS.equals(intent.getAction())) {
-            SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-            String today = todayString();
-            int count = prefs.getInt("count", 0);
-            int todayTotal = prefs.getInt("today", 0);
-            if (!today.equals(prefs.getString("date", ""))) {
-                // Yeni gün: uygulamadaki gibi sayaç sıfırdan başlar
-                count = 0;
-                todayTotal = 0;
-            }
-            prefs.edit()
-                .putInt("pending", prefs.getInt("pending", 0) + 1)
-                .putInt("count", count + 1)
-                .putInt("today", todayTotal + 1)
-                .putString("date", today)
-                .apply();
-            updateAll(context);
-            if (prefs.getBoolean("vib", true)) vibrate(context, new long[] { 0, 30 });
+            plusOne(context);
         }
+    }
+
+    // Widget ve kayan zikirmatik için ortak +1 (uygulama açılınca "pending" uygulamaya aktarılır)
+    public static int plusOne(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String today = todayString();
+        int count = prefs.getInt("count", 0);
+        int todayTotal = prefs.getInt("today", 0);
+        if (!today.equals(prefs.getString("date", ""))) {
+            // Yeni gün: uygulamadaki gibi sayaç sıfırdan başlar
+            count = 0;
+            todayTotal = 0;
+        }
+        prefs.edit()
+            .putInt("pending", prefs.getInt("pending", 0) + 1)
+            .putInt("count", count + 1)
+            .putInt("today", todayTotal + 1)
+            .putString("date", today)
+            .apply();
+        updateAll(context);
+        if (prefs.getBoolean("vib", true)) vibrate(context, new long[] { 0, 30 });
+        return count + 1;
     }
 
     // Uygulama ve widget için ortak titreşim (Android 6-16 uyumlu)
@@ -90,7 +96,7 @@ public class ZikirWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    private static String todayString() {
+    static String todayString() {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
     }
 

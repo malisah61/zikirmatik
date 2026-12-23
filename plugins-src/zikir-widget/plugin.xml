@@ -16,7 +16,19 @@
             </feature>
         </config-file>
 
+        <config-file target="AndroidManifest.xml" parent="/manifest">
+            <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+        </config-file>
+
         <config-file target="AndroidManifest.xml" parent="/manifest/application">
+            <service android:name="com.mehmetalisahin.zikirwidget.FloatingZikirService"
+                     android:exported="false"
+                     android:foregroundServiceType="specialUse">
+                <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                          android:value="Floating tasbih (dhikr) counter bubble shown over other apps; the user taps it to count." />
+            </service>
             <receiver android:name="com.mehmetalisahin.zikirwidget.ZikirWidgetProvider"
                       android:exported="true"
                       android:label="@string/zw_label">
@@ -30,6 +42,8 @@
 
         <source-file src="src/android/ZikirWidgetPlugin.java" target-dir="src/com/mehmetalisahin/zikirwidget" />
         <source-file src="src/android/ZikirWidgetProvider.java" target-dir="src/com/mehmetalisahin/zikirwidget" />
+        <source-file src="src/android/FloatingZikirService.java" target-dir="src/com/mehmetalisahin/zikirwidget" />
+        <framework src="com.google.android.play:review:2.0.2" />
 
         <resource-file src="res/layout/zikir_widget.xml" target="res/layout/zikir_widget.xml" />
         <resource-file src="res/drawable/zw_bg.xml" target="res/drawable/zw_bg.xml" />

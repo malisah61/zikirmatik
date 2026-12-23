@@ -10,6 +10,12 @@ module.exports = {
         exec(function () {}, function () {}, 'ZikirWidget', 'vibrate', [pattern]);
     },
     // Widget'taki +1 butonuna uygulama kapalıyken kaç kez basıldığını alır ve sıfırlar
+    // Kayan zikirmatik (diğer uygulamaların üzerinde balon)
+    floatStart: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'floatStart', []); },
+    floatStop: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'floatStop', []); },
+    floatStatus: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'floatStatus', []); },
+    // Google Play uygulama içi puanlama penceresi
+    review: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'review', []); },
     consume: function (ok, err) {
         exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'consume', []);
     }
