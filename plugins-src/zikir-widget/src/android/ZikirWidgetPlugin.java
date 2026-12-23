@@ -79,6 +79,8 @@ public class ZikirWidgetPlugin extends CordovaPlugin {
                 return true;
             }
             prefs.edit().putBoolean("float_on", true).putBoolean("float_want", false).apply();
+            // Takılı kalmış eski balonu temizleyip sıfırdan başlat
+            try { ctx.stopService(new Intent(ctx, FloatingZikirService.class)); } catch (Exception ignored) { }
             startFloat(ctx, FloatingZikirService.ACTION_START, true);
             callbackContext.success("on");
             return true;

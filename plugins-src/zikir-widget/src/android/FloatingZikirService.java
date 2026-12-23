@@ -57,6 +57,7 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
     private View menu;
     private SharedPreferences prefs;
     private boolean added = false;
+    private long addedAt = 0;
     private ToneGenerator tone;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -158,7 +159,12 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
     }
 
     private void addBubble() {
-        if (added && bubble != null) { refresh(); return; }
+        if (added && bubble != null) {
+            // Sistem (ör. Xiaomi kilit ekranı) pencereyi kaldırdıysa yeniden ekle; yeni eklenmişse dokunma
+            boolean gone = !bubble.isAttachedToWindow() && System.currentTimeMillis() - addedAt > 1500;
+            if (!gone) { refresh(); return; }
+            added = false;
+        }
         if (bubble != null) { try { wm.removeView(bubble); } catch (Exception ignored) { } bubble = null; }
         int size = dp(68);
         bubble = new BubbleView(this);
@@ -174,6 +180,7 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
         try {
             wm.addView(bubble, lp);
             added = true;
+            addedAt = System.currentTimeMillis();
             refresh();
         } catch (Exception e) {
             added = false;

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android" id="com.mehmetalisahin.zikirmatikpro" version="1.3.3">
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android" id="com.mehmetalisahin.zikirmatikpro" version="1.3.4">
     <name>Zikirmatik</name>
     <description>Namaz vakitli, takvimli gelişmiş zikirmatik uygulaması.</description>
     <author>Mehmet Ali Şahin</author>
