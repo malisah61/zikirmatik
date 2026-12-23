@@ -64,16 +64,19 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
     private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
-            handler.postDelayed(FloatingZikirService.this::syncVisibility, 400);
+            handler.removeCallbacks(syncRunnable);
+            handler.postDelayed(syncRunnable, 400);
         }
     };
+
+    private final Runnable syncRunnable = this::syncVisibility;
 
     /** Uygulama görünür değilse ve balon açıksa balonu göster, aksi halde gizle. */
     private void syncVisibility() {
         if (!prefs.getBoolean("float_on", false)) return;
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) return;
         if (prefs.getBoolean("app_visible", false)) removeBubble();
-        else if (!added || bubble == null || !bubble.isAttachedToWindow()) { added = false; addBubble(); }
+        else addBubble(); // zaten ekliyse sadece günceller, ikinci balon oluşmaz
     }
 
     @Override
@@ -155,7 +158,8 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
     }
 
     private void addBubble() {
-        if (added) { refresh(); return; }
+        if (added && bubble != null) { refresh(); return; }
+        if (bubble != null) { try { wm.removeView(bubble); } catch (Exception ignored) { } bubble = null; }
         int size = dp(68);
         bubble = new BubbleView(this);
         bubble.setAlpha(0.88f);
@@ -194,7 +198,7 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences sp, String key) {
-        if ("app_visible".equals(key)) handler.post(this::syncVisibility);
+        if ("app_visible".equals(key)) { handler.removeCallbacks(syncRunnable); handler.post(syncRunnable); }
         else handler.post(this::refresh);
     }
 
