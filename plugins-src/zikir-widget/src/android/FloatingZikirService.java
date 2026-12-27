@@ -229,7 +229,7 @@ public class FloatingZikirService extends Service implements SharedPreferences.O
     private void refresh() {
         if (bubble == null) return;
         int count = prefs.getInt("count", 0);
-        if (!ZikirWidgetProvider.todayString().equals(prefs.getString("date", ""))) count = 0;
+        if (!ZikirWidgetProvider.todayString(this).equals(prefs.getString("date", ""))) count = 0;
         bubble.set(count, prefs.getInt("target", 0));
     }
 

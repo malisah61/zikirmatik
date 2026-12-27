@@ -41,7 +41,7 @@ public class ZikirWidgetProvider extends AppWidgetProvider {
     // Widget ve kayan zikirmatik için ortak +1 (uygulama açılınca "pending" uygulamaya aktarılır)
     public static int plusOne(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String today = todayString();
+        String today = todayString(context);
         int count = prefs.getInt("count", 0);
         int todayTotal = prefs.getInt("today", 0);
         if (!today.equals(prefs.getString("date", ""))) {
@@ -102,8 +102,18 @@ public class ZikirWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    static String todayString() {
-        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    /** Zikir günü: sabah namazı (imsak) vaktinde değişir; uygulamadaki getTodayString ile aynı kural. */
+    static String todayString(Context context) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        String fajr = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("fajr", "");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,2}):(\\d{2})").matcher(fajr == null ? "" : fajr);
+        if (m.find()) {
+            int fajrMin = Integer.parseInt(m.group(1)) * 60 + Integer.parseInt(m.group(2));
+            int nowMin = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE);
+            if (nowMin < fajrMin) c.add(java.util.Calendar.DAY_OF_MONTH, -1);
+        }
+        return String.format(java.util.Locale.US, "%04d-%02d-%02d",
+            c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH));
     }
 
     private static int resId(Context context, String name, String type) {
@@ -121,7 +131,7 @@ public class ZikirWidgetProvider extends AppWidgetProvider {
         int target = prefs.getInt("target", 0);
         int todayTotal = prefs.getInt("today", 0);
         int streak = prefs.getInt("streak", 0);
-        if (!todayString().equals(prefs.getString("date", ""))) {
+        if (!todayString(context).equals(prefs.getString("date", ""))) {
             count = 0;
             todayTotal = 0;
         }

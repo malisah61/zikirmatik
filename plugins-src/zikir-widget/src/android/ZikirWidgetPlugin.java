@@ -37,6 +37,7 @@ public class ZikirWidgetPlugin extends CordovaPlugin {
                 .putString("date", o.optString("date", ""))
                 .putBoolean("vib", o.optBoolean("vib", true))
                 .putBoolean("sound", o.optBoolean("sound", true))
+                .putString("fajr", o.optString("fajr", ""))
                 .apply();
             ZikirWidgetProvider.updateAll(ctx);
             callbackContext.success();

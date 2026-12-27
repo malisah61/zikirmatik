@@ -261,7 +261,7 @@
             db.items.forEach(it => { if (it.history && it.history[d]) today += (it.history[d].total || 0); });
             ZikirWidget.update({
                 name: z ? z.name : "", count: z ? z.total : 0, target: z ? (z.target || 0) : 0,
-                color: z ? z.color : "#0f5132", today: today, streak: db.settings.streak || 0, date: d, vib: !!db.settings.vib, sound: !!db.settings.sound
+                color: z ? z.color : "#0f5132", today: today, streak: db.settings.streak || 0, date: d, vib: !!db.settings.vib, sound: !!db.settings.sound, fajr: (db.settings.prayerTimes && db.settings.prayerTimes.Fajr) || ""
             });
         } catch (e) { console.log("Widget güncellenemedi", e); }
     }
@@ -359,12 +359,22 @@
     }
 
     function formatDateStrings(y, m, d) { return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
-    function getTodayString() { const now = new Date(); return formatDateStrings(now.getFullYear(), now.getMonth() + 1, now.getDate()); }
+    // Zikir günü sabah namazında (imsak) başlar: gece 00:00 ile imsak arası bir önceki günün yatsısı sayılır
+    function getTodayString() {
+        const now = new Date();
+        const fajr = db && db.settings && db.settings.prayerTimes && db.settings.prayerTimes.Fajr;
+        const m = fajr ? String(fajr).match(/(\d{1,2}):(\d{2})/) : null;
+        if (m) {
+            const fajrMin = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+            if (now.getHours() * 60 + now.getMinutes() < fajrMin) now.setDate(now.getDate() - 1);
+        }
+        return formatDateStrings(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    }
 
     function updateStreak() {
         let today = getTodayString();
         if(db.settings.lastActiveDate === today) return; 
-        let yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+        let yesterday = new Date(today + 'T12:00:00'); yesterday.setDate(yesterday.getDate() - 1);
         let yStr = formatDateStrings(yesterday.getFullYear(), yesterday.getMonth()+1, yesterday.getDate());
         db.settings.streak = (db.settings.lastActiveDate === yStr) ? (db.settings.streak || 0) + 1 : 1;
         db.settings.lastActiveDate = today;
@@ -389,7 +399,7 @@
 
     function getAktifVakit() {
         if (!db.settings.prayerTimes) return "ogle";
-        const simdi = new Date(), dStr = getTodayString();
+        const simdi = new Date(), dStr = formatDateStrings(simdi.getFullYear(), simdi.getMonth() + 1, simdi.getDate());
         const parseVakit = (vakitStr) => new Date(`${dStr}T${db.settings.prayerTimes[vakitStr]}:00`);
         const imsak = parseVakit("Fajr"), ogle = parseVakit("Dhuhr"), ikindi = parseVakit("Asr"), aksam = parseVakit("Maghrib"), yatsi = parseVakit("Isha");
         if (simdi >= imsak && simdi < ogle) return "imsak"; if (simdi >= ogle && simdi < ikindi) return "ogle";
