@@ -112,6 +112,24 @@ public class ZikirWidgetPlugin extends CordovaPlugin {
             return true;
         }
 
+        if ("openStore".equals(action)) {
+            String pkg = ctx.getPackageName();
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg));
+                i.setPackage("com.android.vending");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                cordova.getActivity().startActivity(i);
+            } catch (Exception e) {
+                try {
+                    Intent w = new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg));
+                    w.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    cordova.getActivity().startActivity(w);
+                } catch (Exception ignored) { }
+            }
+            callbackContext.success();
+            return true;
+        }
+
         if ("review".equals(action)) {
             final Activity act = cordova.getActivity();
             act.runOnUiThread(() -> {

@@ -170,6 +170,11 @@
     <button class="nav-btn" onclick="showPage('home-page')" style="width: max-content;">⬅️ Geri</button>
     <h3>Ayarlar</h3>
     
+    <div class="premium-card" id="rate-info" style="display:none; text-align:center;">
+        <h3 style="margin-top:0; color: var(--gold);">⭐ Uygulamayı beğendin mi?</h3>
+        <p style="font-size: 0.85rem; color: var(--sub-text); margin:0 0 12px;">Puanın ve yorumun daha çok kişinin Zikirmatik'i bulmasına yardım eder. Allah razı olsun 🤲</p>
+        <button onclick="rateApp()" style="width:100%; padding:14px; border:none; border-radius:12px; background: var(--gold); color:#1f2937; font-weight:bold; font-size:1rem;">⭐ Puan ver ve yorum yaz</button>
+    </div>
     <div class="premium-card" id="float-info" style="display:none;">
         <h3 style="margin-top:0; color: var(--gold);">🫧 Kayan Zikirmatik</h3>
         <label style="display:flex; justify-content:space-between; align-items:center; font-weight:bold; margin-bottom:8px;"><span>Diğer uygulamalarda göster</span><input type="checkbox" id="float-on" onchange="toggleFloat(this.checked)"></label>
@@ -283,8 +288,11 @@
     // ==========================================
     // KAYAN ZİKİRMATİK (ANDROID)
     // ==========================================
+    function rateApp() { if (window.ZikirWidget && ZikirWidget.openStore) ZikirWidget.openStore(); }
+
     function refreshFloatUI() {
         if (!window.ZikirWidget || isIOS()) return;
+        document.getElementById('rate-info').style.display = 'block';
         document.getElementById('float-info').style.display = 'block';
         ZikirWidget.floatStatus(function (st) {
             document.getElementById('float-on').checked = !!st.on;
