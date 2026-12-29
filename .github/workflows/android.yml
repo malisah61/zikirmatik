@@ -101,6 +101,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           name: zikirmatik-${{ needs.build.outputs.version }}
@@ -117,29 +118,7 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
-          script: |
-            set -x
-            APK=$(ls cikti/*.apk | head -1)
-            PKG=com.mehmetalisahin.zikirmatikpro
-            adb install -r "$APK"
-            adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
-            adb logcat -c
-            adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
-            sleep 20
-            adb shell input tap 540 1200; adb shell input tap 540 1200; adb shell input tap 540 1200
-            adb shell settings put system accelerometer_rotation 0
-            adb shell settings put system user_rotation 1; sleep 4
-            adb shell settings put system user_rotation 0; sleep 4
-            adb shell input keyevent KEYCODE_HOME; sleep 3
-            adb shell input keyevent KEYCODE_POWER; sleep 3
-            adb shell input keyevent KEYCODE_WAKEUP; sleep 3
-            adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 6
-            adb shell monkey -p $PKG --pct-syskeys 0 --throttle 150 -s 42 400 || true
-            sleep 5
-            adb logcat -d > logcat.txt || true
-            adb logcat -d -b crash > crash.txt || true
-            if grep -E "FATAL EXCEPTION|ANR in" logcat.txt crash.txt | grep -q "$PKG\|zikirwidget"; then echo "UYGULAMA COKTU"; grep -A25 "FATAL EXCEPTION" logcat.txt | head -60; exit 1; fi
-            echo "Cokme yok"
+          script: bash tests/android_smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
