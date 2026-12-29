@@ -303,11 +303,11 @@
         let el = document.getElementById('float-toast');
         if (!el) {
             el = document.createElement('div'); el.id = 'float-toast';
-            el.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(30,30,30,.92);color:#fff;padding:12px 18px;border-radius:14px;font-size:.9rem;z-index:9999;max-width:85%;text-align:center;transition:opacity .3s';
+            el.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(30,30,30,.92);color:#fff;padding:12px 18px;border-radius:14px;font-size:.9rem;z-index:9999;max-width:85%;text-align:center;transition:opacity .3s;pointer-events:none';
             document.body.appendChild(el);
         }
-        el.textContent = t; el.style.opacity = '1';
-        clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = '0'; }, 3500);
+        el.textContent = t; el.style.display = 'block'; el.style.opacity = '1';
+        clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { el.style.display = 'none'; }, 400); }, 3500);
     }
     function toggleFloat(on) {
         if (!window.ZikirWidget) return;
@@ -554,7 +554,7 @@
             let d = new Date(); d.setDate(d.getDate() - i);
             let dStr = formatDateStrings(d.getFullYear(), d.getMonth()+1, d.getDate());
             initDateHistory(z, dStr); let val = z.history[dStr].total || 0;
-            if(val > maxVal) maxVal = val; daysData.push({ day: gunler[d.getDay()].substring(0,3), val: val });
+            if(val > maxVal) maxVal = val; daysData.push({ day: ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'][d.getDay()], val: val });
         }
         daysData.forEach(d => { let height = (d.val / maxVal) * 100; c.innerHTML += `<div class="chart-bar-wrap"><div class="chart-bar" style="height: ${height}%; background: ${z.color};"><span class="chart-val">${d.val > 0 ? d.val : ''}</span></div><div class="chart-label">${d.day}</div></div>`; });
     }
