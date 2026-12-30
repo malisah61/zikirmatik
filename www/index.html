@@ -75,6 +75,10 @@
         body.focus-mode .hide-in-focus { display: none !important; }
         body.focus-mode .counter-card { margin-top: 10vh; height: 75vh; display: flex; flex-direction: column; justify-content: center; border:none; box-shadow:none; background: transparent; }
         body.focus-mode .main-btn { width: min(280px, 70vw); height: auto; margin: 15px auto; font-size: 2.5rem; }
+        label.vk { display:flex; align-items:center; gap:4px; background:var(--bg); border:1px solid var(--border); padding:5px 9px; border-radius:20px; }
+        label.vk input { width:auto; margin:0; }
+        .lib-cat { font-weight:bold; margin:16px 0 6px; color:var(--sub-text); font-size:0.85rem; text-transform:uppercase; letter-spacing:.5px; }
+        .lib-sub { display:block; font-size:0.75rem; color:var(--sub-text); font-weight:normal; margin-top:2px; }
     </style>
 </head>
 <body>
@@ -94,13 +98,9 @@
     </div>
 
     <div class="input-group hide-in-focus" style="border: 1px dashed var(--sub-text);">
-        <div style="font-size: 0.85rem; font-weight: bold; color: var(--sub-text); margin-bottom: 5px;">✍️ Manuel Ekle</div>
+        <div style="font-size: 0.85rem; font-weight: bold; color: var(--sub-text); margin-bottom: 5px;">✍️ Üstüne Ekle <span style="font-weight:normal;">(şu anki vakte eklenir)</span></div>
         <div style="display: flex; gap: 5px; align-items: center;">
-            <input type="number" id="manual-count" placeholder="Adet" style="flex: 1; margin:0;">
-            <select id="manual-vakit" style="flex: 1.5; margin:0;">
-                <option value="imsak">İmsak</option><option value="ogle">Öğle</option><option value="ikindi">İkindi</option>
-                <option value="aksam">Akşam</option><option value="yatsı">Yatsı</option>
-            </select>
+            <input type="number" id="manual-count" placeholder="Adet" inputmode="numeric" style="flex: 1; margin:0;">
             <button onclick="addManualCount()" style="background:var(--primary); color:white; border:none; border-radius:10px; height: 42px; padding:0 15px; cursor: pointer;">Ekle</button>
         </div>
     </div>
@@ -140,8 +140,22 @@
 <div id="library-page" class="page">
     <button class="nav-btn" onclick="showPage('home-page')" style="width: max-content;">⬅️ Geri</button>
     <h3>Hazır Zikir Kütüphanesi</h3>
-    <p style="font-size: 0.85rem; color: var(--sub-text);">Tek tıkla listenize ekleyin:</p>
+    <p style="font-size: 0.85rem; color: var(--sub-text);">Dokunun, sayısını seçin ve listenize ekleyin:</p>
     <div id="library-container"></div>
+</div>
+
+<div id="count-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:9000; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:var(--card-bg); color:var(--text); border-radius:18px; padding:20px; width:100%; max-width:380px; box-shadow:0 20px 50px rgba(0,0,0,.35);">
+        <div id="cm-name" style="font-weight:bold; font-size:1.1rem;"></div>
+        <div id="cm-info" style="font-size:0.8rem; color:var(--sub-text); margin:6px 0 14px;"></div>
+        <label style="font-size:0.85rem; font-weight:bold;">Kaç adet?</label>
+        <input type="number" id="cm-count" inputmode="numeric" min="1" style="width:100%; margin:6px 0 10px; font-size:1.3rem; text-align:center;">
+        <div id="cm-quick" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;"></div>
+        <div style="display:flex; gap:8px;">
+            <button class="nav-btn" style="flex:1;" onclick="closeCountModal()">Vazgeç</button>
+            <button id="cm-ok" class="nav-btn" style="flex:1; background:var(--primary); color:#fff; border:none;" onclick="confirmLibraryAdd()">Ekle</button>
+        </div>
+    </div>
 </div>
 
 <div id="history-page" class="page">
@@ -186,6 +200,33 @@
     <div class="premium-card" id="widget-info">
         <h3 style="margin-top:0; color: var(--gold);">📱 Ana Ekran Widget'ı</h3>
         <p style="font-size: 0.85rem; color: var(--sub-text); margin-bottom:0;">Ana ekranda boş bir yere basılı tutun → <b>Widget'lar</b> → <b>Zikirmatik</b>'i sürükleyip bırakın. Widget'taki <b>+1</b> butonu ile uygulamayı açmadan zikir çekebilirsiniz.</p>
+    </div>
+
+    <div class="input-group" id="day-mode-card">
+        <div style="font-weight: bold; margin-bottom: 8px;">📅 Gün Düzeni</div>
+        <label style="display:flex; gap:10px; align-items:flex-start; margin-bottom:10px;"><input type="radio" name="day-mode" id="dm-normal" value="normal" onchange="setDayMode('normal')" style="width:auto; margin-top:3px;"><span><b>Normal gün</b><br><span style="font-size:0.8rem; color:var(--sub-text);">Gün gece 00:00'da değişir. Zikirler yine vakitlere göre ayrılır.</span></span></label>
+        <label style="display:flex; gap:10px; align-items:flex-start;"><input type="radio" name="day-mode" id="dm-namaz" value="namaz" onchange="setDayMode('namaz')" style="width:auto; margin-top:3px;"><span><b>Namaz vaktine göre</b><br><span style="font-size:0.8rem; color:var(--sub-text);">Gün imsakta değişir. Gece yarısından imsaka kadar çekilenler önceki günün yatsısına yazılır.</span></span></label>
+    </div>
+
+    <div class="input-group" id="notif-card" style="display:none;">
+        <div style="font-weight: bold; margin-bottom: 10px;">🔔 Bildirimler</div>
+        <label style="display:flex; justify-content:space-between; margin-bottom:8px; font-weight:bold;"><span>🕌 Namaz vakti bildirimi</span><input type="checkbox" id="n-pr" onchange="setNotif('prOn', this.checked)"></label>
+        <div id="n-pr-vakit" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; font-size:0.8rem;">
+            <label class="vk"><input type="checkbox" id="nv-imsak" onchange="setNotifVakit('imsak', this.checked)"> İmsak</label>
+            <label class="vk"><input type="checkbox" id="nv-ogle" onchange="setNotifVakit('ogle', this.checked)"> Öğle</label>
+            <label class="vk"><input type="checkbox" id="nv-ikindi" onchange="setNotifVakit('ikindi', this.checked)"> İkindi</label>
+            <label class="vk"><input type="checkbox" id="nv-aksam" onchange="setNotifVakit('aksam', this.checked)"> Akşam</label>
+            <label class="vk"><input type="checkbox" id="nv-yatsi" onchange="setNotifVakit('yatsi', this.checked)"> Yatsı</label>
+        </div>
+        <label style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-weight:bold; gap:8px;"><span>📿 Vakitten sonra tesbihat</span>
+            <span style="display:flex; gap:6px; align-items:center;"><select id="n-tes-min" onchange="setNotif('tesMin', parseInt(this.value,10))" style="width:auto; margin:0; padding:4px;"><option value="10">10 dk</option><option value="20">20 dk</option><option value="30">30 dk</option><option value="45">45 dk</option></select><input type="checkbox" id="n-tes" onchange="setNotif('tesOn', this.checked)"></span></label>
+        <label style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-weight:bold; gap:8px;"><span>⏰ Günlük zikir hatırlatıcı</span>
+            <span style="display:flex; gap:6px; align-items:center;"><input type="time" id="n-daily-time" onchange="setNotifDaily(this.value)" style="width:auto; margin:0; padding:4px;"><input type="checkbox" id="n-daily" onchange="setNotif('dailyOn', this.checked)"></span></label>
+        <label style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-weight:bold; gap:8px;"><span>🎯 Hedef tamamlanmadıysa hatırlat</span>
+            <span style="display:flex; gap:6px; align-items:center;"><input type="time" id="n-goal-time" onchange="setNotif('goal', this.value)" style="width:auto; margin:0; padding:4px;"><input type="checkbox" id="n-goal" onchange="setNotif('goalOn', this.checked)"></span></label>
+        <p id="n-exact-hint" style="display:none; font-size:0.8rem; color:var(--sub-text); margin:6px 0 0;">Bildirimlerin tam vaktinde gelmesi için <b>"Alarmlar ve hatırlatıcılar"</b> iznini açın. <a href="#" onclick="ZikirWidget.openExactSettings(); return false;" style="color: var(--gold); font-weight:bold;">İzni aç</a></p>
+        <p id="n-perm-hint" style="display:none; font-size:0.8rem; color:var(--danger); margin:6px 0 0;">Bildirim izni kapalı. Telefon Ayarları → Uygulamalar → Zikirmatik → Bildirimler'den açın. <a href="#" onclick="ZikirWidget.openAppSettings(); return false;" style="color: var(--gold); font-weight:bold;">Ayarları aç</a></p>
+        <button class="nav-btn" style="width:100%; margin-top:10px;" onclick="ZikirWidget.testNotif()">🔔 Deneme bildirimi gönder</button>
     </div>
 
     <div class="input-group">
@@ -239,12 +280,55 @@
     const gunler = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
     let displayYear = new Date().getFullYear(), displayMonth = new Date().getMonth(), isFocusMode = false;
 
+    // Hazır zikirler: name = okunuş, info = anlam/kaynak, target = önerilen sayı (eklerken değiştirilebilir)
     const hazirZikirler = [
-        { name: "Sübhanallah", target: 33, color: "#3b82f6" }, { name: "Elhamdülillah", target: 33, color: "#10b981" },
-        { name: "Allahu Ekber", target: 33, color: "#ef4444" }, { name: "La İlahe İllallah", target: 100, color: "#8b5cf6" },
-        { name: "Estağfirullah", target: 100, color: "#f59e0b" }, { name: "Salavat-ı Şerife", target: 100, color: "#06b6d4" },
-        { name: "Ya Sabur (C.C)", target: 298, color: "#6366f1" }
+        { cat: "Tesbihat ve Zikirler", items: [
+            { name: "Sübhanallah", target: 33, color: "#3b82f6", info: "Allah her türlü noksanlıktan uzaktır." },
+            { name: "Elhamdülillah", target: 33, color: "#10b981", info: "Hamd Allah'a mahsustur." },
+            { name: "Allahu Ekber", target: 33, color: "#ef4444", info: "Allah en büyüktür." },
+            { name: "La İlahe İllallah", target: 100, color: "#8b5cf6", info: "Allah'tan başka ilah yoktur. (Kelime-i Tevhid)" },
+            { name: "Estağfirullah", target: 100, color: "#f59e0b", info: "Allah'tan bağışlanma dilerim." },
+            { name: "Salavat-ı Şerife", target: 100, color: "#06b6d4", info: "Allahümme salli ala seyyidina Muhammed." },
+            { name: "Sübhanallahi ve Bihamdihi", target: 100, color: "#0ea5e9", info: "Allah'ı hamd ile tesbih ederim." },
+            { name: "Sübhanallahi ve Bihamdihi Sübhanallahil Azim", target: 100, color: "#2563eb", info: "Dile hafif, mizanda ağır iki kelime." },
+            { name: "La Havle ve La Kuvvete İlla Billah", target: 100, color: "#7c3aed", info: "Güç ve kuvvet ancak Allah'tandır." },
+            { name: "Estağfirullah el-Azim ve Etubu İleyh", target: 100, color: "#d97706", info: "Yüce Allah'tan bağışlanma diler, O'na tövbe ederim." }
+        ]},
+        { cat: "Kur'an'dan Dualar", items: [
+            { name: "Hasbünallahu ve Ni'mel Vekil", target: 100, color: "#059669", info: "Allah bize yeter, O ne güzel vekildir. (Âl-i İmrân 173)" },
+            { name: "Hasbiyallahu La İlahe İlla Hu, Aleyhi Tevekkeltü", target: 7, color: "#047857", info: "Allah bana yeter, O'na tevekkül ettim. (Tevbe 129)" },
+            { name: "La İlahe İlla Ente Sübhaneke İnni Küntü Mine'z-Zalimin", target: 100, color: "#0d9488", info: "Hz. Yunus'un duası. (Enbiyâ 87)" },
+            { name: "Rabbi İnni Messeniye'd-Durru ve Ente Erhamur-Rahimin", target: 7, color: "#0f766e", info: "Hz. Eyyub'un duası. (Enbiyâ 83)" },
+            { name: "Rabbena Atina fi'd-Dünya Haseneten ve fi'l-Ahireti Haseneten ve Kına Azabe'n-Nar", target: 7, color: "#15803d", info: "Dünyada ve ahirette iyilik ver, ateş azabından koru. (Bakara 201)" },
+            { name: "Rabbişrah Li Sadri ve Yessir Li Emri", target: 7, color: "#16a34a", info: "Rabbim göğsümü aç, işimi kolaylaştır. (Tâhâ 25-26)" },
+            { name: "Rabbi Zidni İlma", target: 33, color: "#22c55e", info: "Rabbim ilmimi artır. (Tâhâ 114)" },
+            { name: "Rabbi İnni Lima Enzelte İleyye Min Hayrin Fakir", target: 33, color: "#65a30d", info: "Rabbim, indireceğin her hayra muhtacım. (Kasas 24)" },
+            { name: "Rabbena Zalemna Enfusena ve İn Lem Tağfir Lena ve Terhamna", target: 7, color: "#4d7c0f", info: "Hz. Âdem'in tövbe duası. (A'râf 23)" },
+            { name: "Rabbena La Tuziğ Kulubena Ba'de İz Hedeytena", target: 7, color: "#3f6212", info: "Bizi hidayete erdirdikten sonra kalplerimizi kaydırma. (Âl-i İmrân 8)" },
+            { name: "Rabbena Tekabbel Minna İnneke Ente's-Semiu'l-Alim", target: 7, color: "#166534", info: "Rabbimiz bizden kabul buyur. (Bakara 127)" },
+            { name: "Rabbi'rhamhuma Kema Rabbeyani Sağira", target: 7, color: "#14532d", info: "Anne-baba için dua. (İsrâ 24)" },
+            { name: "Rabbenağfirli ve li Valideyye ve li'l-Mü'minine Yevme Yekumu'l-Hisab", target: 7, color: "#365314", info: "Bana, anne-babama ve müminlere mağfiret et. (İbrâhîm 41)" },
+            { name: "Rabbena Heb Lena Min Ezvacina ve Zürriyyatina Kurrate A'yun", target: 7, color: "#1a2e05", info: "Eşlerimizi ve çocuklarımızı göz aydınlığı kıl. (Furkân 74)" }
+        ]},
+        { cat: "Sureler ve Ayetler", items: [
+            { name: "Âyetü'l-Kürsî", target: 7, color: "#b45309", info: "Bakara 255" },
+            { name: "İhlâs Suresi", target: 3, color: "#a16207", info: "Kul hüvallahü ehad…" },
+            { name: "Felak Suresi", target: 3, color: "#92400e", info: "Kul eûzü bi-rabbi'l-felak…" },
+            { name: "Nâs Suresi", target: 3, color: "#78350f", info: "Kul eûzü bi-rabbi'n-nâs…" },
+            { name: "Fâtiha Suresi", target: 7, color: "#854d0e", info: "Elhamdülillahi Rabbi'l-âlemin…" }
+        ]},
+        { cat: "Esmâü'l-Hüsnâ", items: [
+            { name: "Ya Latif", target: 129, color: "#6366f1", info: "Lütfü bol olan. (Ebced: 129)" },
+            { name: "Ya Fettah", target: 489, color: "#4f46e5", info: "Kapıları açan. (Ebced: 489)" },
+            { name: "Ya Rezzak", target: 308, color: "#4338ca", info: "Rızık veren. (Ebced: 308)" },
+            { name: "Ya Şafi", target: 391, color: "#3730a3", info: "Şifa veren. (Ebced: 391)" },
+            { name: "Ya Vedud", target: 20, color: "#db2777", info: "Çok seven, sevilen. (Ebced: 20)" },
+            { name: "Ya Sabur (C.C)", target: 298, color: "#6d28d9", info: "Çok sabırlı. (Ebced: 298)" },
+            { name: "Ya Hayyu Ya Kayyum", target: 100, color: "#7e22ce", info: "Diri olan, her şeyi ayakta tutan." },
+            { name: "Ya Rahman Ya Rahim", target: 100, color: "#9333ea", info: "Merhametli, esirgeyen." }
+        ]}
     ];
+
 
 
     // ==========================================
@@ -274,14 +358,93 @@
     // Uygulama kapalıyken widget'taki +1'e basılan sayıları aktif zikre ekler
     function consumeWidgetTaps() {
         if (!window.ZikirWidget) return;
-        ZikirWidget.consume(n => {
-            n = parseInt(n, 10) || 0;
-            if (n <= 0 || db.items.length === 0) { syncWidget(); return; }
-            checkDayChange(); updateStreak();
-            const z = db.items[db.activeIdx], d = getTodayString(), v = getAktifVakit();
-            z.total += n; initDateHistory(z, d);
+        ZikirWidget.consume(res => {
+            checkDayChange();
+            let map = res;
+            if (typeof map === 'number' || typeof map === 'string') map = { legacy: parseInt(map, 10) || 0 };
+            map = map || {};
+            const keys = Object.keys(map).filter(k => (parseInt(map[k], 10) || 0) > 0);
+            if (keys.length === 0 || db.items.length === 0) { syncWidget(); return; }
+            applyPendingTaps(map);
+            updateStreak(); updateUI(); save();
+        });
+    }
+
+    // Widget/balondan gelen sayılar: her biri çekildiği gün ve vakte yazılır; sadece bugünküler sayaca eklenir
+    function applyPendingTaps(map) {
+        const z = db.items[db.activeIdx]; if (!z) return;
+        const today = getTodayString();
+        Object.keys(map).forEach(k => {
+            const n = parseInt(map[k], 10) || 0; if (n <= 0) return;
+            let d = today, v = getAktifVakit();
+            if (k !== 'legacy') { const p = k.split('|'); d = p[0] || today; v = p[1] || v; if (v === 'yatsi') v = 'yatsı'; }
+            initDateHistory(z, d);
             z.history[d].total += n; z.history[d][v] = (z.history[d][v] || 0) + n;
-            updateUI(); save();
+            if (d === today) z.total += n;
+            if (d === today && db.settings.lastActiveDate !== today) {} // updateStreak sonra
+        });
+    }
+
+    // Vakitleri, gün düzenini ve bildirim ayarlarını Android tarafına gönder (widget, balon, bildirimler)
+    function syncNative() {
+        if (!window.ZikirWidget || !ZikirWidget.setTimes) return;
+        try {
+            const all = db.settings.timesByDate || {}, from = shiftDay(calStr(new Date()), -2), times = {};
+            Object.keys(all).forEach(k => { if (k >= from) times[k] = all[k]; });
+            ZikirWidget.setTimes({ times: times, dayMode: db.settings.dayMode || 'normal', notif: getNotifCfg() });
+        } catch (e) { console.log('syncNative', e); }
+    }
+
+    // ==========================================
+    // GÜN DÜZENİ VE BİLDİRİM AYARLARI
+    // ==========================================
+    function setDayMode(mode) {
+        db.settings.dayMode = mode === 'namaz' ? 'namaz' : 'normal';
+        // Mod değişince bugünün anahtarı değişebilir; sayaçları sıfırlamadan güncelle
+        db.settings.lastDate = getTodayString();
+        save(); syncNative(); updateUI();
+        showToastMsg(mode === 'namaz' ? '📅 Gün artık imsakta değişecek.' : '📅 Gün artık gece 00:00\'da değişecek.');
+    }
+    function getNotifCfg() {
+        const n = db.settings.notif || {};
+        return {
+            prOn: !!n.prOn, pr: Object.assign({ imsak: true, ogle: true, ikindi: true, aksam: true, yatsi: true }, n.pr || {}),
+            tesOn: !!n.tesOn, tesMin: n.tesMin || 20,
+            dailyOn: !!n.dailyOn, daily: [n.dailyTime || '21:00'],
+            goalOn: !!n.goalOn, goal: n.goal || '20:00'
+        };
+    }
+    function setNotif(key, val) {
+        db.settings.notif = db.settings.notif || {};
+        db.settings.notif[key] = val;
+        save(); syncNative(); renderNotifUI();
+        if (val === true && window.ZikirWidget && ZikirWidget.notifPermission) {
+            ZikirWidget.notifPermission(function (granted) { if (!granted) document.getElementById('n-perm-hint').style.display = 'block'; refreshNotifStatus(); });
+        }
+    }
+    function setNotifVakit(v, on) {
+        db.settings.notif = db.settings.notif || {}; db.settings.notif.pr = Object.assign({}, getNotifCfg().pr, { [v]: on });
+        save(); syncNative();
+    }
+    function setNotifDaily(t) { db.settings.notif = db.settings.notif || {}; db.settings.notif.dailyTime = t || '21:00'; save(); syncNative(); }
+    function renderNotifUI() {
+        const c = getNotifCfg();
+        document.getElementById('n-pr').checked = c.prOn;
+        ['imsak', 'ogle', 'ikindi', 'aksam', 'yatsi'].forEach(v => { document.getElementById('nv-' + v).checked = c.pr[v] !== false; });
+        document.getElementById('n-pr-vakit').style.opacity = (c.prOn || c.tesOn) ? 1 : 0.5;
+        document.getElementById('n-tes').checked = c.tesOn; document.getElementById('n-tes-min').value = String(c.tesMin);
+        document.getElementById('n-daily').checked = c.dailyOn; document.getElementById('n-daily-time').value = c.daily[0];
+        document.getElementById('n-goal').checked = c.goalOn; document.getElementById('n-goal-time').value = c.goal;
+        document.getElementById('dm-normal').checked = (db.settings.dayMode || 'normal') === 'normal';
+        document.getElementById('dm-namaz').checked = db.settings.dayMode === 'namaz';
+    }
+    function refreshNotifStatus() {
+        if (!window.ZikirWidget || !ZikirWidget.notifStatus || isIOS()) return;
+        document.getElementById('notif-card').style.display = 'block';
+        ZikirWidget.notifStatus(function (st) {
+            const c = getNotifCfg(), any = c.prOn || c.tesOn || c.dailyOn || c.goalOn;
+            document.getElementById('n-exact-hint').style.display = (any && !st.exact) ? 'block' : 'none';
+            document.getElementById('n-perm-hint').style.display = (any && !st.notif) ? 'block' : 'none';
         });
     }
 
@@ -341,14 +504,18 @@
         }, 4000);
     }
 
+    // Uygulamaya her dönüşte (telefon açılınca, başka uygulamadan gelince) gün ve vakit yeniden hesaplanır
+    function onReturn() { checkDayChange(); consumeWidgetTaps(); updateUI(); refreshFloatUI(); refreshNotifStatus(); }
     document.addEventListener('deviceready', () => {
-        syncWidget();
+        checkDayChange();
+        syncWidget(); syncNative();
         consumeWidgetTaps();
-        refreshFloatUI();
+        refreshFloatUI(); refreshNotifStatus();
         maybeAskReview();
-        document.addEventListener('resume', function () { consumeWidgetTaps(); refreshFloatUI(); }, false);
-        document.addEventListener('pause', syncWidget, false);
+        document.addEventListener('resume', onReturn, false);
+        document.addEventListener('pause', function () { syncWidget(); syncNative(); }, false);
     }, false);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkDayChange(); updateUI(); } });
 
     function getContrastColor(hexColor) {
         const hex = hexColor.replace('#', '');
@@ -367,52 +534,105 @@
     }
 
     function formatDateStrings(y, m, d) { return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
-    // Zikir günü sabah namazında (imsak) başlar: gece 00:00 ile imsak arası bir önceki günün yatsısı sayılır
-    function getTodayString() {
-        const now = new Date();
-        const fajr = db && db.settings && db.settings.prayerTimes && db.settings.prayerTimes.Fajr;
-        const m = fajr ? String(fajr).match(/(\d{1,2}):(\d{2})/) : null;
-        if (m) {
-            const fajrMin = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
-            if (now.getHours() * 60 + now.getMinutes() < fajrMin) now.setDate(now.getDate() - 1);
-        }
-        return formatDateStrings(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    // ==========================================
+    // GÜN VE VAKİT (Android tarafındaki Zaman.java ile birebir aynı kural)
+    //  - "normal": gün 00:00'da değişir   - "namaz": gün imsakta değişir
+    //  - Vakit: imsaktan önce = yatsı
+    // ==========================================
+    function cleanTime(t) { const m = String(t || '').match(/(\d{1,2}):(\d{2})/); return m ? String(m[1]).padStart(2, '0') + ':' + m[2] : null; }
+    function toMin(t) { const c = cleanTime(t); if (!c) return -1; const [h, mm] = c.split(':'); return parseInt(h, 10) * 60 + parseInt(mm, 10); }
+    function calStr(d) { return formatDateStrings(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
+    function timesFor(ds) {
+        const m = db.settings.timesByDate;
+        if (m && m[ds]) return m[ds];
+        return db.settings.prayerTimes || null; // en son bilinen vakitler (yaklaşık)
     }
+    function dayKeyAt(d) {
+        const c = new Date(d.getTime());
+        if (db.settings.dayMode === 'namaz') {
+            const t = timesFor(calStr(c)), fajr = t ? toMin(t.Fajr) : -1;
+            if (fajr >= 0 && c.getHours() * 60 + c.getMinutes() < fajr) c.setDate(c.getDate() - 1);
+        }
+        return calStr(c);
+    }
+    function vakitAt(d) {
+        const t = timesFor(calStr(d)); if (!t || !t.Dhuhr) return "ogle";
+        const m = d.getHours() * 60 + d.getMinutes();
+        if (m < toMin(t.Fajr)) return "yatsı"; if (m < toMin(t.Dhuhr)) return "imsak";
+        if (m < toMin(t.Asr)) return "ogle"; if (m < toMin(t.Maghrib)) return "ikindi";
+        if (m < toMin(t.Isha)) return "aksam"; return "yatsı";
+    }
+    function getTodayString() { return dayKeyAt(new Date()); }
+    function shiftDay(ds, n) { const d = new Date(ds + 'T12:00:00'); d.setDate(d.getDate() + n); return calStr(d); }
 
     function updateStreak() {
         let today = getTodayString();
         if(db.settings.lastActiveDate === today) return; 
-        let yesterday = new Date(today + 'T12:00:00'); yesterday.setDate(yesterday.getDate() - 1);
-        let yStr = formatDateStrings(yesterday.getFullYear(), yesterday.getMonth()+1, yesterday.getDate());
+        let yStr = shiftDay(today, -1);
         db.settings.streak = (db.settings.lastActiveDate === yStr) ? (db.settings.streak || 0) + 1 : 1;
         db.settings.lastActiveDate = today;
         document.getElementById('streak-display').innerText = `🔥 Seri: ${db.settings.streak} Gün`;
     }
 
+    // Gün değiştiyse sayaçları sıfırla. Açılışta, uygulamaya dönüşte, ekran açılınca ve her dakika çağrılır.
     function checkDayChange() {
         const bugunStr = getTodayString();
         if (db.settings.lastDate && db.settings.lastDate !== bugunStr) {
-            db.items.forEach(item => { item.total = 0; });
-            db.settings.lastDate = bugunStr; fetchPrayerTimes(); updateUI(); save();
+            // Saat geri alınmışsa (bugün < son gün) sayaçları silme
+            if (bugunStr > db.settings.lastDate) db.items.forEach(item => { item.total = 0; });
+            db.settings.lastDate = bugunStr; updateUI(); save();
         } else if (!db.settings.lastDate) { db.settings.lastDate = bugunStr; save(); }
+        ensurePrayerTimes();
     }
 
+    // Namaz vakitleri bu ay + gelecek ay için gün gün indirilir (internet yokken de doğru çalışsın, bildirimler kurulabilsin)
+    const VAKIT_KEYS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+    function pickTimes(tm) { const o = {}; VAKIT_KEYS.forEach(k => { o[k] = cleanTime(tm[k]); }); return o; }
+    let lastFetchTry = 0;
+    function ensurePrayerTimes(force) {
+        const m = db.settings.timesByDate || {}, today = calStr(new Date());
+        const loc = `${db.settings.lat},${db.settings.lng}`;
+        const need = force || db.settings.timesLoc !== loc || !m[today] || !m[shiftDay(today, 7)];
+        if (need && (force || Date.now() - lastFetchTry > 10 * 60000)) { lastFetchTry = Date.now(); fetchPrayerTimes(); }
+        else if (m[today]) db.settings.prayerTimes = m[today];
+    }
     async function fetchPrayerTimes() {
-        try {
-            const url = `https://api.aladhan.com/v1/timings/${Math.floor(Date.now() / 1000)}?latitude=${db.settings.lat}&longitude=${db.settings.lng}&method=13`;
-            const res = await fetch(url); const data = await res.json();
-            if(data && data.data && data.data.timings) { db.settings.prayerTimes = data.data.timings; save(); renderPrayerTimesUI(); }
-        } catch (err) { console.log("Namaz vakitleri alınamadı.", err); }
+        const lat = db.settings.lat, lng = db.settings.lng, now = new Date();
+        const map = Object.assign({}, db.settings.timesByDate || {});
+        let ok = false;
+        for (let k = 0; k < 2; k++) {
+            const d = new Date(now.getFullYear(), now.getMonth() + k, 1);
+            try {
+                const res = await fetch(`https://api.aladhan.com/v1/calendar/${d.getFullYear()}/${d.getMonth() + 1}?latitude=${lat}&longitude=${lng}&method=13`);
+                const data = await res.json();
+                (data && data.data || []).forEach(day => {
+                    const g = day.date && day.date.gregorian && day.date.gregorian.date; // "30-12-2026"
+                    if (!g || !day.timings) return; const [dd, mm, yy] = g.split('-');
+                    map[`${yy}-${mm}-${dd}`] = pickTimes(day.timings); ok = true;
+                });
+            } catch (err) { console.log("Aylık vakitler alınamadı", err); }
+        }
+        if (!ok) { // yedek: sadece bugün
+            try {
+                const res = await fetch(`https://api.aladhan.com/v1/timings/${Math.floor(Date.now() / 1000)}?latitude=${lat}&longitude=${lng}&method=13`);
+                const data = await res.json();
+                if (data && data.data && data.data.timings) { map[calStr(now)] = pickTimes(data.data.timings); ok = true; }
+            } catch (err) { console.log("Namaz vakitleri alınamadı.", err); }
+        }
+        if (!ok) return;
+        const cutoff = shiftDay(calStr(now), -3);
+        Object.keys(map).forEach(k => { if (k < cutoff) delete map[k]; });
+        db.settings.timesByDate = map; db.settings.timesLoc = `${lat},${lng}`;
+        db.settings.prayerTimes = map[calStr(now)] || db.settings.prayerTimes;
+        checkDayChangeQuiet(); save(); syncNative(); renderPrayerTimesUI();
+    }
+    function checkDayChangeQuiet() { // vakitler gelince gün anahtarı değişmiş olabilir (namaz modu)
+        const t = getTodayString();
+        if (db.settings.lastDate && t > db.settings.lastDate) { db.items.forEach(i => { i.total = 0; }); }
+        if (t !== db.settings.lastDate) { db.settings.lastDate = t; updateUI(); }
     }
 
-    function getAktifVakit() {
-        if (!db.settings.prayerTimes) return "ogle";
-        const simdi = new Date(), dStr = formatDateStrings(simdi.getFullYear(), simdi.getMonth() + 1, simdi.getDate());
-        const parseVakit = (vakitStr) => new Date(`${dStr}T${db.settings.prayerTimes[vakitStr]}:00`);
-        const imsak = parseVakit("Fajr"), ogle = parseVakit("Dhuhr"), ikindi = parseVakit("Asr"), aksam = parseVakit("Maghrib"), yatsi = parseVakit("Isha");
-        if (simdi >= imsak && simdi < ogle) return "imsak"; if (simdi >= ogle && simdi < ikindi) return "ogle";
-        if (simdi >= ikindi && simdi < aksam) return "ikindi"; if (simdi >= aksam && simdi < yatsi) return "aksam"; return "yatsı";
-    }
+    function getAktifVakit() { return vakitAt(new Date()); }
 
     function initDateHistory(item, dateStr) {
         if (!item.history) item.history = {};
@@ -454,9 +674,9 @@
 
     function addManualCount() {
         if(db.items.length === 0) { alert("Lütfen zikir seçin."); return; }
-        const adet = parseInt(document.getElementById('manual-count').value), secilenVakit = document.getElementById('manual-vakit').value;
+        const adet = parseInt(document.getElementById('manual-count').value), secilenVakit = getAktifVakit();
         if(!adet || adet <= 0) return;
-        updateStreak(); let z = db.items[db.activeIdx], d = getTodayString();
+        checkDayChange(); updateStreak(); let z = db.items[db.activeIdx], d = getTodayString();
         z.total += adet; initDateHistory(z, d);
         z.history[d].total += adet; z.history[d][secilenVakit] = (z.history[d][secilenVakit] || 0) + adet;
         document.getElementById('manual-count').value = "";
@@ -505,8 +725,8 @@
     }
 
     function renderPrayerTimesUI() {
-        if (!db.settings.prayerTimes) return;
-        const t = db.settings.prayerTimes;
+        const t = timesFor(calStr(new Date()));
+        if (!t) return;
         document.getElementById('txt-imsak').innerText = t.Fajr; document.getElementById('txt-ogle').innerText = t.Dhuhr;
         document.getElementById('txt-ikindi').innerText = t.Asr; document.getElementById('txt-aksam').innerText = t.Maghrib; document.getElementById('txt-yatsı').innerText = t.Isha;
         
@@ -534,12 +754,35 @@
     }
 
     function renderLibrary() {
-        const c = document.getElementById('library-container'); c.innerHTML = "";
-        hazirZikirler.forEach(item => {
-            c.innerHTML += `<div class="zikir-item" style="border-left-color:${item.color}" onclick="addFromLibrary('${item.name}', ${item.target}, '${item.color}')">
-                <span>${item.name} (Hedef: ${item.target})</span><b style="color:var(--primary);">+ Ekle</b>
-            </div>`;
+        const c = document.getElementById('library-container'); let html = "";
+        hazirZikirler.forEach((grp, gi) => {
+            html += `<div class="lib-cat">${grp.cat}</div>`;
+            grp.items.forEach((item, ii) => {
+                html += `<div class="zikir-item" style="border-left-color:${item.color}" onclick="openCountModal(${gi}, ${ii})">
+                    <span>${item.name}<span class="lib-sub">${item.info || ''} · Önerilen: ${item.target}</span></span><b style="color:var(--primary); white-space:nowrap; margin-left:8px;">+ Ekle</b>
+                </div>`;
+            });
         });
+        c.innerHTML = html;
+    }
+
+    let pendingLib = null;
+    function openCountModal(gi, ii) {
+        pendingLib = hazirZikirler[gi].items[ii];
+        document.getElementById('cm-name').innerText = pendingLib.name;
+        document.getElementById('cm-info').innerText = pendingLib.info || '';
+        const inp = document.getElementById('cm-count'); inp.value = pendingLib.target;
+        const quick = [...new Set([pendingLib.target, 3, 7, 33, 99, 100, 1000])].slice(0, 6);
+        document.getElementById('cm-quick').innerHTML = quick.map(q => `<button class="nav-btn" style="padding:6px 10px;" onclick="document.getElementById('cm-count').value=${q}">${q}</button>`).join('');
+        document.getElementById('count-modal').style.display = 'flex';
+    }
+    function closeCountModal() { document.getElementById('count-modal').style.display = 'none'; pendingLib = null; }
+    function confirmLibraryAdd() {
+        if (!pendingLib) return;
+        const n = parseInt(document.getElementById('cm-count').value, 10);
+        if (!n || n < 1) { document.getElementById('cm-count').focus(); return; }
+        const it = pendingLib; closeCountModal();
+        addFromLibrary(it.name, n, it.color);
     }
 
     function addFromLibrary(name, target, color) {
@@ -550,9 +793,9 @@
     function renderCharts() {
         if(db.items.length === 0) return; const c = document.getElementById('chart-container'); c.innerHTML = "";
         const z = db.items[db.activeIdx]; let maxVal = 1; let daysData = [];
+        const bugun = getTodayString();
         for(let i=6; i>=0; i--) {
-            let d = new Date(); d.setDate(d.getDate() - i);
-            let dStr = formatDateStrings(d.getFullYear(), d.getMonth()+1, d.getDate());
+            let dStr = shiftDay(bugun, -i), d = new Date(dStr + 'T12:00:00');
             initDateHistory(z, dStr); let val = z.history[dStr].total || 0;
             if(val > maxVal) maxVal = val; daysData.push({ day: ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'][d.getDay()], val: val });
         }
@@ -571,13 +814,14 @@
         for(let gun = 1; gun <= gunSayisi; gun++) {
             let ds = formatDateStrings(displayYear, displayMonth + 1, gun);
             initDateHistory(z, ds); let val = z.history[ds].total || 0;
-            const isBugun = (gun === simdi.getDate() && displayMonth === simdi.getMonth() && displayYear === simdi.getFullYear()) ? `border: 2px solid ${z.color};` : '';
+            const isBugun = (ds === getTodayString()) ? `border: 2px solid ${z.color};` : '';
             c.innerHTML += `<div class="calendar-day" style="opacity:${val>0 ? 1 : 0.4}; ${isBugun}" onclick="showDayDetails('${ds}')"><span>${gun}</span><span class="day-count" style="color:${val>0?z.color:'inherit'}">${val>0?val:'-'}</span></div>`;
         }
     }
 
     function showDayDetails(ds) {
         const z = db.items[db.activeIdx]; initDateHistory(z, ds); const d = z.history[ds];
+        const [yy, mm, dd] = ds.split('-'); document.getElementById('detail-panel-title').innerText = `${parseInt(dd,10)} ${aylar[parseInt(mm,10)-1]} ${yy} · Toplam: ${d.total || 0}`;
         document.getElementById('det-imsak').innerText = d.imsak; document.getElementById('det-ogle').innerText = d.ogle;
         document.getElementById('det-ikindi').innerText = d.ikindi; document.getElementById('det-aksam').innerText = d.aksam;
         document.getElementById('det-yatsı').innerText = d.yatsı; document.getElementById('day-detail-panel').style.display = "block";
@@ -586,7 +830,8 @@
     function showPage(pId) {
         document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page')); document.getElementById(pId).classList.add('active-page');
         if(pId === 'list-page') renderList(); if(pId === 'library-page') renderLibrary();
-        if(pId === 'history-page') { displayYear = new Date().getFullYear(); displayMonth = new Date().getMonth(); document.getElementById('day-detail-panel').style.display="none"; renderCharts(); renderCalendar(); }
+        if(pId === 'settings-page') { renderNotifUI(); refreshNotifStatus(); }
+        if(pId === 'history-page') { const tk = getTodayString().split('-'); displayYear = parseInt(tk[0],10); displayMonth = parseInt(tk[1],10) - 1; document.getElementById('day-detail-panel').style.display="none"; renderCharts(); renderCalendar(); }
     }
 
     function navigateCalendar(dir) {
@@ -628,10 +873,11 @@
     }
 
     function save() { localStorage.setItem('zikirDB_v6', JSON.stringify(db)); syncWidget(); }
-    function askLocation() { if (navigator.geolocation) navigator.geolocation.getCurrentPosition(pos => { db.settings.lat = pos.coords.latitude; db.settings.lng = pos.coords.longitude; fetchPrayerTimes(); alert("Konum güncellendi!"); }, () => alert("İzin alınamadı.")); }
+    function askLocation() { if (navigator.geolocation) navigator.geolocation.getCurrentPosition(pos => { db.settings.lat = pos.coords.latitude; db.settings.lng = pos.coords.longitude; ensurePrayerTimes(true); alert("Konum güncellendi!"); }, () => alert("İzin alınamadı.")); }
 
-    checkDayChange(); updateUI(); fetchPrayerTimes();
-    setInterval(() => { checkDayChange(); renderPrayerTimesUI(); }, 60000);
+    if (!db.settings.dayMode) db.settings.dayMode = 'normal';
+    checkDayChange(); updateUI(); renderNotifUI();
+    setInterval(() => { checkDayChange(); renderPrayerTimesUI(); }, 30000);
 
         // Eski çevrimdışı önbelleği (service worker) temizle: güncellemelerin hemen görünmesi için
         if ('serviceWorker' in navigator) {

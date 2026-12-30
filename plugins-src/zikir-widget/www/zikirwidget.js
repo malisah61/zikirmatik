@@ -14,6 +14,11 @@ module.exports = {
     floatStart: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'floatStart', []); },
     floatStop: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'floatStop', []); },
     floatStatus: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'floatStatus', []); },
+    setTimes: function (o, ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'setTimes', [o]); },
+    notifPermission: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'notifPermission', []); },
+    notifStatus: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'notifStatus', []); },
+    openExactSettings: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'openExactSettings', []); },
+    testNotif: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'testNotif', []); },
     openStore: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'openStore', []); },
     openAppSettings: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'openAppSettings', []); },
     // Google Play uygulama içi puanlama penceresi

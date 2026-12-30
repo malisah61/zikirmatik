@@ -49,8 +49,18 @@ public class ZikirWidgetProvider extends AppWidgetProvider {
             count = 0;
             todayTotal = 0;
         }
+        // Uygulama kapalıyken çekilen her zikir, çekildiği gün ve vakitle saklanır
+        String key = today + "|" + Zaman.vakit(context);
+        String map = prefs.getString("pending_map", "{}");
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(map);
+            o.put(key, o.optInt(key, 0) + 1);
+            map = o.toString();
+        } catch (Exception e) {
+            map = "{}";
+        }
         prefs.edit()
-            .putInt("pending", prefs.getInt("pending", 0) + 1)
+            .putString("pending_map", map)
             .putInt("count", count + 1)
             .putInt("today", todayTotal + 1)
             .putString("date", today)
@@ -102,18 +112,9 @@ public class ZikirWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    /** Zikir günü: sabah namazı (imsak) vaktinde değişir; uygulamadaki getTodayString ile aynı kural. */
+    /** Zikir günü (gün düzeni ayarına göre 00:00 ya da imsak). */
     static String todayString(Context context) {
-        java.util.Calendar c = java.util.Calendar.getInstance();
-        String fajr = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("fajr", "");
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,2}):(\\d{2})").matcher(fajr == null ? "" : fajr);
-        if (m.find()) {
-            int fajrMin = Integer.parseInt(m.group(1)) * 60 + Integer.parseInt(m.group(2));
-            int nowMin = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE);
-            if (nowMin < fajrMin) c.add(java.util.Calendar.DAY_OF_MONTH, -1);
-        }
-        return String.format(java.util.Locale.US, "%04d-%02d-%02d",
-            c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH));
+        return Zaman.dayKey(context);
     }
 
     private static int resId(Context context, String name, String type) {

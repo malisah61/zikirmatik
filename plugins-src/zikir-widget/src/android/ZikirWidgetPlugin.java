@@ -20,6 +20,17 @@ import org.json.JSONObject;
 
 public class ZikirWidgetPlugin extends CordovaPlugin {
 
+    private CallbackContext permCallback;
+
+    @Override
+    public void onRequestPermissionResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode == 77 && permCallback != null) {
+            boolean ok = grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            permCallback.success(ok ? 1 : 0);
+            permCallback = null;
+        }
+    }
+
     @Override
     public boolean execute(String action, JSONArray args, CallbackContext callbackContext) throws JSONException {
         Context ctx = cordova.getActivity().getApplicationContext();
@@ -61,9 +72,63 @@ public class ZikirWidgetPlugin extends CordovaPlugin {
         }
 
         if ("consume".equals(action)) {
-            int pending = prefs.getInt("pending", 0);
-            prefs.edit().putInt("pending", 0).apply();
-            callbackContext.success(pending);
+            // {"2026-12-30|ogle": 5, ...} ; eski sürümden kalan sayı "legacy" olarak eklenir
+            JSONObject out;
+            try { out = new JSONObject(prefs.getString("pending_map", "{}")); } catch (Exception e) { out = new JSONObject(); }
+            int legacy = prefs.getInt("pending", 0);
+            if (legacy > 0) out.put("legacy", legacy);
+            prefs.edit().putString("pending_map", "{}").putInt("pending", 0).apply();
+            callbackContext.success(out);
+            return true;
+        }
+
+        if ("setTimes".equals(action)) {
+            // Namaz vakitleri (gün gün), gün düzeni ve bildirim ayarları
+            JSONObject o = args.getJSONObject(0);
+            SharedPreferences.Editor e = prefs.edit();
+            if (o.has("times")) e.putString("times_json", o.getJSONObject("times").toString());
+            if (o.has("dayMode")) e.putString("day_mode", o.optString("dayMode", "normal"));
+            if (o.has("notif")) e.putString("notif_cfg", o.getJSONObject("notif").toString());
+            e.apply();
+            NotifScheduler.reschedule(ctx);
+            ZikirWidgetProvider.updateAll(ctx);
+            callbackContext.success();
+            return true;
+        }
+
+        if ("notifPermission".equals(action)) {
+            if (Build.VERSION.SDK_INT >= 33 && !cordova.hasPermission(android.Manifest.permission.POST_NOTIFICATIONS)) {
+                permCallback = callbackContext;
+                cordova.requestPermission(this, 77, android.Manifest.permission.POST_NOTIFICATIONS);
+            } else {
+                callbackContext.success(1);
+            }
+            return true;
+        }
+
+        if ("notifStatus".equals(action)) {
+            JSONObject r = new JSONObject();
+            r.put("notif", Build.VERSION.SDK_INT < 33 || cordova.hasPermission(android.Manifest.permission.POST_NOTIFICATIONS));
+            r.put("exact", NotifScheduler.canExact(ctx));
+            callbackContext.success(r);
+            return true;
+        }
+
+        if ("openExactSettings".equals(action)) {
+            try {
+                Intent i = Build.VERSION.SDK_INT >= 31
+                    ? new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.getPackageName()))
+                    : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                cordova.getActivity().startActivity(i);
+            } catch (Exception ignored) { }
+            callbackContext.success();
+            return true;
+        }
+
+        if ("testNotif".equals(action)) {
+            NotifScheduler.post(ctx, "test", "📿 Bildirimler açık", "Zikirmatik bildirimleri böyle görünecek.");
+            callbackContext.success();
             return true;
         }
 

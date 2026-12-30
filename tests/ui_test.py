@@ -16,7 +16,9 @@ window.ZikirWidget = {
   update(o){__calls.push(['update',o])}, vibrate(){}, consume(ok){ok&&ok(0)},
   floatStart(ok){__calls.push(['floatStart']); ok&&ok('on')}, floatStop(ok){__calls.push(['floatStop']); ok&&ok('off')},
   floatStatus(ok){ok&&ok({on:false,permission:true})}, review(){}, openStore(){__calls.push(['openStore'])},
-  openAppSettings(){__calls.push(['openAppSettings'])}
+  openAppSettings(){__calls.push(['openAppSettings'])},
+  setTimes(o){__calls.push(['setTimes',o])}, notifPermission(ok){__calls.push(['notifPermission']); ok&&ok(1)},
+  notifStatus(ok){ok&&ok({notif:true,exact:false})}, openExactSettings(){}, testNotif(){__calls.push(['testNotif'])}
 };
 """
 
@@ -130,18 +132,75 @@ def calistir(viewport, karanlik=False):
         sayfa_kontrol(pg, 'Hazır zikirler')
         pg.evaluate("showPage('home-page')")
 
-        # Zikir günü sınırı (imsak)
+        # Gün ve vakit kuralları (iki mod)
         sonuc = pg.evaluate("""() => {
             const R = Date; const out = [];
-            db.settings.prayerTimes = Object.assign({}, db.settings.prayerTimes || {}, {Fajr:'06:45', Dhuhr:'12:30', Asr:'15:00', Maghrib:'17:20', Isha:'18:50'});
-            for (const [iso, beklenen] of [['2026-12-27T03:00:00','2026-12-26'],['2026-12-27T06:45:00','2026-12-27'],['2027-01-01T01:00:00','2026-12-31']]) {
+            db.settings.timesByDate = {}; db.settings.prayerTimes = {Fajr:'06:45', Dhuhr:'12:30', Asr:'15:00', Maghrib:'17:20', Isha:'18:50'};
+            const cases = [
+              ['normal','2026-12-27T03:00:00','2026-12-27','yatsı'], ['normal','2026-12-26T23:59:00','2026-12-26','yatsı'],
+              ['normal','2026-12-27T07:00:00','2026-12-27','imsak'], ['normal','2026-12-27T13:00:00','2026-12-27','ogle'],
+              ['normal','2026-12-27T16:00:00','2026-12-27','ikindi'], ['normal','2026-12-27T18:00:00','2026-12-27','aksam'],
+              ['namaz','2026-12-27T03:00:00','2026-12-26','yatsı'], ['namaz','2026-12-27T06:45:00','2026-12-27','imsak'],
+              ['namaz','2027-01-01T01:00:00','2026-12-31','yatsı'] ];
+            for (const [mode, iso, gun, vakit] of cases) {
+                db.settings.dayMode = mode;
                 window.Date = class extends R { constructor(...a){ a.length ? super(...a) : super(iso); } static now(){ return new R(iso).getTime(); } };
-                out.push([iso, getTodayString(), beklenen, getAktifVakit()]);
+                out.push([mode, iso, getTodayString(), gun, getAktifVakit(), vakit]);
             }
-            window.Date = R; return out; }""")
-        for iso, got, exp, vakit in sonuc:
-            if got == exp: tamam(f'{iso} -> {got} ({vakit})')
-            else: hata(f'Zikir günü hatalı: {iso} -> {got} (beklenen {exp})')
+            window.Date = R; db.settings.dayMode = 'normal'; return out; }""")
+        for mode, iso, got, exp, v, vexp in sonuc:
+            if got == exp and v == vexp: tamam(f'{mode}: {iso} -> {got} {v}')
+            else: hata(f'{mode}: {iso} -> {got} {v} (beklenen {exp} {vexp})')
+
+        # Uygulama kapalıyken (widget/balon) çekilenler doğru gün ve vakte yazılmalı
+        r = pg.evaluate("""() => {
+            const z = db.items[db.activeIdx], today = getTodayString(), dun = shiftDay(today, -1);
+            const t0 = z.total, h0 = (z.history[dun] && z.history[dun].yatsı) || 0, b0 = (z.history[today] && z.history[today].total) || 0;
+            const m = {}; m[dun + '|yatsi'] = 5; m[today + '|ogle'] = 3;
+            applyPendingTaps(m);
+            return [z.total - t0, z.history[dun].yatsı - h0, z.history[today].total - b0];
+        }""")
+        if r == [3, 5, 3]: tamam('Widget/balon sayıları doğru gün ve vakte yazılıyor (dün 5 yatsı, bugün 3)')
+        else: hata(f'Widget/balon sayıları yanlış yere yazıldı: {r}')
+
+        # Gün değişimi: telefon kapalıyken gün geçtiyse açılınca sayaç sıfırlanmalı
+        r = pg.evaluate("""() => {
+            const z = db.items[db.activeIdx]; z.total = 50; db.settings.lastDate = shiftDay(getTodayString(), -1);
+            onReturn(); return [z.total, db.settings.lastDate === getTodayString(), document.getElementById('count-display').innerText];
+        }""")
+        if r[0] == 0 and r[1] and r[2] == '0': tamam('Ertesi gün açılınca sayaç hemen yeni güne geçiyor')
+        else: hata(f'Gün değişimi hatalı: {r}')
+
+        # Üstüne ekle: şu anki vakte eklenir
+        pg.locator('#manual-count').fill('7'); pg.locator('#manual-count + button').click(); pg.wait_for_timeout(150)
+        r = pg.evaluate("(() => { const z=db.items[db.activeIdx]; return [z.total, (z.history[getTodayString()]||{})[getAktifVakit()]||0]; })()")
+        if r[0] >= 7 and r[1] >= 7: tamam(f'Üstüne ekle çalışıyor (bu vakitte {r[1]})')
+        else: hata(f'Üstüne ekle çalışmadı: {r}')
+
+        # Hazır zikirler: sayı seçerek ekleme
+        pg.evaluate("showPage('library-page')"); pg.wait_for_timeout(150)
+        n_items = pg.locator('#library-container .zikir-item').count()
+        if n_items >= 30: tamam(f'Hazır zikir sayısı: {n_items}')
+        else: hata(f'Hazır zikir az: {n_items}')
+        pg.locator('#library-container .zikir-item', has_text='Rabbi Zidni İlma').first.click(); pg.wait_for_timeout(150)
+        if pg.locator('#count-modal').is_visible(): tamam('Sayı seçme penceresi açılıyor')
+        else: hata('Sayı seçme penceresi açılmadı')
+        sayfa_kontrol(pg, 'Sayı seçme penceresi') if False else None
+        pg.locator('#cm-count').fill('41'); pg.locator('#cm-ok').click(); pg.wait_for_timeout(200)
+        r = pg.evaluate("(() => { const z=db.items[db.activeIdx]; return [z.name, z.target, document.querySelector('.active-page').id]; })()")
+        if r[0] == 'Rabbi Zidni İlma' and r[1] == 41 and r[2] == 'home-page': tamam('Hazır zikir seçilen sayıyla eklendi (41)')
+        else: hata(f'Hazır zikir eklenemedi: {r}')
+
+        # Bildirim ayarları ve gün düzeni Android'e gidiyor
+        pg.evaluate("showPage('settings-page')"); pg.wait_for_timeout(200)
+        if pg.locator('#notif-card').is_visible(): tamam('Bildirim ayarları görünüyor')
+        else: hata('Bildirim ayarları görünmüyor')
+        pg.locator('#n-pr').click(); pg.locator('#dm-namaz').click(); pg.wait_for_timeout(200)
+        calls = pg.evaluate("__calls.filter(c=>c[0]==='setTimes').map(c=>[c[1].dayMode, c[1].notif.prOn])")
+        if calls and calls[-1] == ['namaz', True]: tamam('Gün düzeni ve bildirim ayarı Android tarafına gönderiliyor')
+        else: hata(f'Ayarlar Android tarafına gitmedi: {calls[-3:]}')
+        sayfa_kontrol(pg, 'Ayarlar (bildirimlerle)')
+        pg.locator('#dm-normal').click(); pg.evaluate("showPage('home-page')")
 
         if js_hatalari: hata(f'JavaScript hataları: {js_hatalari}')
         else: tamam('JavaScript hatası yok')

@@ -20,6 +20,9 @@
             <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
             <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
             <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+            <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+            <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+            <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
         </config-file>
 
         <config-file target="AndroidManifest.xml" parent="/manifest/application">
@@ -29,6 +32,16 @@
                 <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                           android:value="Floating tasbih (dhikr) counter bubble shown over other apps; the user taps it to count." />
             </service>
+            <receiver android:name="com.mehmetalisahin.zikirwidget.NotifScheduler" android:exported="true">
+                <intent-filter>
+                    <action android:name="android.intent.action.BOOT_COMPLETED" />
+                    <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                    <action android:name="android.intent.action.TIME_SET" />
+                    <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                    <action android:name="android.intent.action.DATE_CHANGED" />
+                    <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+                </intent-filter>
+            </receiver>
             <receiver android:name="com.mehmetalisahin.zikirwidget.ZikirWidgetProvider"
                       android:exported="true"
                       android:label="@string/zw_label">
@@ -43,6 +56,8 @@
         <source-file src="src/android/ZikirWidgetPlugin.java" target-dir="src/com/mehmetalisahin/zikirwidget" />
         <source-file src="src/android/ZikirWidgetProvider.java" target-dir="src/com/mehmetalisahin/zikirwidget" />
         <source-file src="src/android/FloatingZikirService.java" target-dir="src/com/mehmetalisahin/zikirwidget" />
+        <source-file src="src/android/Zaman.java" target-dir="src/com/mehmetalisahin/zikirwidget" />
+        <source-file src="src/android/NotifScheduler.java" target-dir="src/com/mehmetalisahin/zikirwidget" />
         <framework src="com.google.android.play:review:2.0.2" />
 
         <resource-file src="res/layout/zikir_widget.xml" target="res/layout/zikir_widget.xml" />
