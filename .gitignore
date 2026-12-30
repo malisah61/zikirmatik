@@ -11,3 +11,4 @@ node_modules/
 /package.json
 /package-lock.json
 cikti/
+plugins-src/zikir-widget/res/raw/*.ogg

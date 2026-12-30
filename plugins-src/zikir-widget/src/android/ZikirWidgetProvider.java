@@ -45,8 +45,8 @@ public class ZikirWidgetProvider extends AppWidgetProvider {
         int count = prefs.getInt("count", 0);
         int todayTotal = prefs.getInt("today", 0);
         if (!today.equals(prefs.getString("date", ""))) {
-            // Yeni gün: uygulamadaki gibi sayaç sıfırdan başlar
-            count = 0;
+            // Yeni gün: günlük toplam sıfırlanır; "gün sonunda sıfırla" açıksa sayaç da sıfırlanır
+            if (prefs.getBoolean("reset_daily", true)) count = 0;
             todayTotal = 0;
         }
         // Uygulama kapalıyken çekilen her zikir, çekildiği gün ve vakitle saklanır
@@ -133,7 +133,7 @@ public class ZikirWidgetProvider extends AppWidgetProvider {
         int todayTotal = prefs.getInt("today", 0);
         int streak = prefs.getInt("streak", 0);
         if (!todayString(context).equals(prefs.getString("date", ""))) {
-            count = 0;
+            if (prefs.getBoolean("reset_daily", true)) count = 0;
             todayTotal = 0;
         }
 

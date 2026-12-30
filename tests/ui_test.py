@@ -18,7 +18,8 @@ window.ZikirWidget = {
   floatStatus(ok){ok&&ok({on:false,permission:true})}, review(){}, openStore(){__calls.push(['openStore'])},
   openAppSettings(){__calls.push(['openAppSettings'])},
   setTimes(o){__calls.push(['setTimes',o])}, notifPermission(ok){__calls.push(['notifPermission']); ok&&ok(1)},
-  notifStatus(ok){ok&&ok({notif:true,exact:false})}, openExactSettings(){}, testNotif(){__calls.push(['testNotif'])}
+  notifStatus(ok){ok&&ok({notif:true,exact:false})}, openExactSettings(){}, testNotif(){__calls.push(['testNotif'])},
+  previewSound(n,ok){__calls.push(['previewSound',n]); ok&&ok('playing')}, stopPreview(){__calls.push(['stopPreview'])}
 };
 """
 
@@ -171,6 +172,21 @@ def calistir(viewport, karanlik=False):
         if r[0] == 0 and r[1] and r[2] == '0': tamam('Ertesi gün açılınca sayaç hemen yeni güne geçiyor')
         else: hata(f'Gün değişimi hatalı: {r}')
 
+        # Gün sonunda sıfırlama kapalıysa sayaç devam etmeli, istatistik yine gün gün tutulmalı
+        r = pg.evaluate("""() => {
+            const z = db.items[db.activeIdx]; db.settings.resetDaily = false; z.total = 40; db.settings.lastDate = shiftDay(getTodayString(), -1);
+            onReturn(); const a = z.total; handleTap(); const b = z.total, h = z.history[getTodayString()].total;
+            db.settings.resetDaily = true; return [a, b, h >= 1];
+        }""")
+        if r == [40, 41, True]: tamam('Sıfırlama kapalıyken sayaç ertesi gün devam ediyor, istatistik tutuluyor')
+        else: hata(f'Sıfırlama kapalı modu hatalı: {r}')
+
+        # Normal modda vakit sayıları gizli, namaz modunda görünür
+        r = pg.evaluate("""() => { setDayMode('normal'); const a = getComputedStyle(document.getElementById('v-ogle')).display;
+            setDayMode('namaz'); const b = getComputedStyle(document.getElementById('v-ogle')).display; setDayMode('normal'); return [a, b]; }""")
+        if r[0] == 'none' and r[1] != 'none': tamam('Normal modda vakit sayıları gizli, namaz modunda görünür')
+        else: hata(f'Mod görünümü hatalı: {r}')
+
         # Üstüne ekle: şu anki vakte eklenir
         pg.locator('#manual-count').fill('7'); pg.locator('#manual-count + button').click(); pg.wait_for_timeout(150)
         r = pg.evaluate("(() => { const z=db.items[db.activeIdx]; return [z.total, (z.history[getTodayString()]||{})[getAktifVakit()]||0]; })()")
@@ -196,8 +212,12 @@ def calistir(viewport, karanlik=False):
         if pg.locator('#notif-card').is_visible(): tamam('Bildirim ayarları görünüyor')
         else: hata('Bildirim ayarları görünmüyor')
         pg.locator('#n-pr').click(); pg.locator('#dm-namaz').click(); pg.wait_for_timeout(200)
-        calls = pg.evaluate("__calls.filter(c=>c[0]==='setTimes').map(c=>[c[1].dayMode, c[1].notif.prOn])")
-        if calls and calls[-1] == ['namaz', True]: tamam('Gün düzeni ve bildirim ayarı Android tarafına gönderiliyor')
+        pg.locator('#n-pre').select_option('15'); pg.locator('#n-pr-sound').select_option('ezan_tam'); pg.wait_for_timeout(100)
+        pg.locator('#n-play').click(); pg.wait_for_timeout(100)
+        if pg.evaluate("__calls.some(c=>c[0]==='previewSound' && c[1]==='ezan_tam')"): tamam('Ezan dinleme butonu çalışıyor')
+        else: hata('Ezan dinleme butonu çalışmadı')
+        calls = pg.evaluate("__calls.filter(c=>c[0]==='setTimes').map(c=>[c[1].dayMode, c[1].notif.prOn, c[1].notif.preMin, c[1].notif.prSound])")
+        if calls and calls[-1] == ['namaz', True, 15, 'ezan_tam']: tamam('Gün düzeni ve bildirim ayarı Android tarafına gönderiliyor')
         else: hata(f'Ayarlar Android tarafına gitmedi: {calls[-3:]}')
         sayfa_kontrol(pg, 'Ayarlar (bildirimlerle)')
         pg.locator('#dm-normal').click(); pg.evaluate("showPage('home-page')")

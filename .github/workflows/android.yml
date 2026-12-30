@@ -58,6 +58,23 @@ jobs:
       - name: Cordova kur
         run: npm install -g cordova@latest
 
+      - name: Ezan sesini indir ve hazırla (Wikimedia Commons, CC0 kamu malı)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p plugins-src/zikir-widget/res/raw
+          for i in 1 2 3; do
+            curl -fsSL -A "ZikirmatikBuild/1.0 (https://github.com/malisah61/zikirmatik)" \
+              -o /tmp/adhan.ogg "https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg" && break
+            sleep 10
+          done
+          sha1sum /tmp/adhan.ogg
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/adhan.ogg); echo "Süre: $DUR"
+          python3 -c "import sys; d=float('$DUR'); sys.exit(0 if 120 < d < 200 else 1)"
+          # Tam ezan (ses seviyesi dengelenmiş) ve kısa ezan (ilk ~22 sn, yumuşak bitiş)
+          ffmpeg -v error -y -i /tmp/adhan.ogg -af loudnorm=I=-14:TP=-1.5 -ac 1 -ar 44100 -c:a libvorbis -q:a 4 plugins-src/zikir-widget/res/raw/ezan_tam.ogg
+          ffmpeg -v error -y -i /tmp/adhan.ogg -t 22 -af "loudnorm=I=-14:TP=-1.5,afade=t=out:st=19:d=3" -ac 1 -ar 44100 -c:a libvorbis -q:a 4 plugins-src/zikir-widget/res/raw/ezan_kisa.ogg
+          ls -la plugins-src/zikir-widget/res/raw
+
       - name: Android platformu ve eklentiler
         run: |
           cordova platform add android@15.1.0

@@ -4,6 +4,8 @@
 set -x
 APK=$(ls cikti/*.apk | head -1)
 PKG=com.mehmetalisahin.zikirmatikpro
+# Ezan ses dosyaları APK içinde olmalı
+unzip -l "$APK" | grep -E '\.ogg' || { echo "EZAN SES DOSYASI YOK"; exit 1; }
 adb install -r "$APK" || exit 1
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
 adb logcat -c

@@ -21,6 +21,15 @@ import org.json.JSONObject;
 public class ZikirWidgetPlugin extends CordovaPlugin {
 
     private CallbackContext permCallback;
+    private android.media.MediaPlayer preview;
+
+    private void stopPreview() {
+        if (preview != null) {
+            try { preview.stop(); } catch (Exception ignored) { }
+            try { preview.release(); } catch (Exception ignored) { }
+            preview = null;
+        }
+    }
 
     @Override
     public void onRequestPermissionResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -88,6 +97,7 @@ public class ZikirWidgetPlugin extends CordovaPlugin {
             SharedPreferences.Editor e = prefs.edit();
             if (o.has("times")) e.putString("times_json", o.getJSONObject("times").toString());
             if (o.has("dayMode")) e.putString("day_mode", o.optString("dayMode", "normal"));
+            if (o.has("resetDaily")) e.putBoolean("reset_daily", o.optBoolean("resetDaily", true));
             if (o.has("notif")) e.putString("notif_cfg", o.getJSONObject("notif").toString());
             e.apply();
             NotifScheduler.reschedule(ctx);
@@ -126,8 +136,42 @@ public class ZikirWidgetPlugin extends CordovaPlugin {
             return true;
         }
 
+        if ("previewSound".equals(action)) {
+            // Ayarlarda "Dinle": seçilen sesi çalar; tekrar basınca durur
+            stopPreview();
+            String name = args.optString(0, "ezan_kisa");
+            if (name.startsWith("ezan")) {
+                int res = ctx.getResources().getIdentifier(name, "raw", ctx.getPackageName());
+                if (res != 0) {
+                    try {
+                        preview = android.media.MediaPlayer.create(ctx, res);
+                        if (preview != null) { preview.setOnCompletionListener(mp -> stopPreview()); preview.start(); }
+                    } catch (Exception ignored) { }
+                }
+            } else if ("bildirim".equals(name)) {
+                try {
+                    android.media.Ringtone r = android.media.RingtoneManager.getRingtone(ctx,
+                            android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION));
+                    if (r != null) r.play();
+                } catch (Exception ignored) { }
+            } else {
+                ZikirWidgetProvider.vibrate(ctx, new long[] { 0, 200, 100, 200 });
+            }
+            callbackContext.success(preview != null ? "playing" : "done");
+            return true;
+        }
+
+        if ("stopPreview".equals(action)) {
+            stopPreview();
+            callbackContext.success();
+            return true;
+        }
+
         if ("testNotif".equals(action)) {
-            NotifScheduler.post(ctx, "test", "📿 Bildirimler açık", "Zikirmatik bildirimleri böyle görünecek.");
+            JSONObject cfg;
+            try { cfg = new JSONObject(prefs.getString("notif_cfg", "{}")); } catch (Exception e) { cfg = new JSONObject(); }
+            NotifScheduler.post(ctx, "prayer", "🕌 Deneme bildirimi", "Vakit bildirimleri böyle görünecek. Susturmak için Sustur'a bas.",
+                    cfg.optString("prSound", "ezan_kisa"));
             callbackContext.success();
             return true;
         }

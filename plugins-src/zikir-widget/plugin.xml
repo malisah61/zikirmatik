@@ -65,5 +65,8 @@
         <resource-file src="res/drawable/zw_plus_bg.xml" target="res/drawable/zw_plus_bg.xml" />
         <resource-file src="res/xml/zikir_widget_info.xml" target="res/xml/zikir_widget_info.xml" />
         <resource-file src="res/values/zw_strings.xml" target="res/values/zw_strings.xml" />
+        <!-- Ezan: "Beautiful adhan" (Adam-synagda, Wikimedia Commons, CC0 1.0). Derleme sırasında indirilir. -->
+        <resource-file src="res/raw/ezan_tam.ogg" target="res/raw/ezan_tam.ogg" />
+        <resource-file src="res/raw/ezan_kisa.ogg" target="res/raw/ezan_kisa.ogg" />
     </platform>
 </plugin>

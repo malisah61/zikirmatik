@@ -75,6 +75,8 @@
         body.focus-mode .hide-in-focus { display: none !important; }
         body.focus-mode .counter-card { margin-top: 10vh; height: 75vh; display: flex; flex-direction: column; justify-content: center; border:none; box-shadow:none; background: transparent; }
         body.focus-mode .main-btn { width: min(280px, 70vw); height: auto; margin: 15px auto; font-size: 2.5rem; }
+        body.mode-normal .vakit-adet { display:none; }
+        body.mode-normal #det-grid { display:none !important; }
         label.vk { display:flex; align-items:center; gap:4px; background:var(--bg); border:1px solid var(--border); padding:5px 9px; border-radius:20px; }
         label.vk input { width:auto; margin:0; }
         .lib-cat { font-weight:bold; margin:16px 0 6px; color:var(--sub-text); font-size:0.85rem; text-transform:uppercase; letter-spacing:.5px; }
@@ -170,7 +172,7 @@
     <div id="calendar-container" class="calendar-grid"></div>
     <div class="input-group" id="day-detail-panel" style="display:none; margin-top: 15px;">
         <div id="detail-panel-title" style="font-weight: bold; border-bottom: 1px solid var(--border); padding-bottom: 5px; font-size: 0.9rem;">Detay</div>
-        <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; text-align: center; margin-top: 10px;">
+        <div id="det-grid" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; text-align: center; margin-top: 10px;">
             <div style="background: var(--bg); padding: 5px; border-radius: 8px; font-size:0.75rem;">İmsak<br><b id="det-imsak">0</b></div>
             <div style="background: var(--bg); padding: 5px; border-radius: 8px; font-size:0.75rem;">Öğle<br><b id="det-ogle">0</b></div>
             <div style="background: var(--bg); padding: 5px; border-radius: 8px; font-size:0.75rem;">İkindi<br><b id="det-ikindi">0</b></div>
@@ -204,8 +206,9 @@
 
     <div class="input-group" id="day-mode-card">
         <div style="font-weight: bold; margin-bottom: 8px;">📅 Gün Düzeni</div>
-        <label style="display:flex; gap:10px; align-items:flex-start; margin-bottom:10px;"><input type="radio" name="day-mode" id="dm-normal" value="normal" onchange="setDayMode('normal')" style="width:auto; margin-top:3px;"><span><b>Normal gün</b><br><span style="font-size:0.8rem; color:var(--sub-text);">Gün gece 00:00'da değişir. Zikirler yine vakitlere göre ayrılır.</span></span></label>
-        <label style="display:flex; gap:10px; align-items:flex-start;"><input type="radio" name="day-mode" id="dm-namaz" value="namaz" onchange="setDayMode('namaz')" style="width:auto; margin-top:3px;"><span><b>Namaz vaktine göre</b><br><span style="font-size:0.8rem; color:var(--sub-text);">Gün imsakta değişir. Gece yarısından imsaka kadar çekilenler önceki günün yatsısına yazılır.</span></span></label>
+        <label style="display:flex; gap:10px; align-items:flex-start; margin-bottom:10px;"><input type="radio" name="day-mode" id="dm-normal" value="normal" onchange="setDayMode('normal')" style="width:auto; margin-top:3px;"><span><b>Normal gün</b><br><span style="font-size:0.8rem; color:var(--sub-text);">Gün gece 00:00'da değişir. Zikirler vakitlere bölünmez, günlük toplam tutulur.</span></span></label>
+        <label style="display:flex; gap:10px; align-items:flex-start;"><input type="radio" name="day-mode" id="dm-namaz" value="namaz" onchange="setDayMode('namaz')" style="width:auto; margin-top:3px;"><span><b>Namaz vaktine göre</b><br><span style="font-size:0.8rem; color:var(--sub-text);">Zikirler vakitlere ayrılır. Gün imsakta değişir; gece yarısından imsaka kadar çekilenler önceki günün yatsısına yazılır.</span></span></label>
+        <label style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); font-weight:bold; gap:10px;"><span>🔄 Gün sonunda sayacı sıfırla<br><span style="font-size:0.78rem; color:var(--sub-text); font-weight:normal;">Kapalıysa sayaç günler boyu devam eder. İstatistik her durumda gün gün tutulur.</span></span><input type="checkbox" id="reset-daily" onchange="setResetDaily(this.checked)" style="width:auto;"></label>
     </div>
 
     <div class="input-group" id="notif-card" style="display:none;">
@@ -218,12 +221,19 @@
             <label class="vk"><input type="checkbox" id="nv-aksam" onchange="setNotifVakit('aksam', this.checked)"> Akşam</label>
             <label class="vk"><input type="checkbox" id="nv-yatsi" onchange="setNotifVakit('yatsi', this.checked)"> Yatsı</label>
         </div>
+        <label style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-weight:bold; gap:8px;"><span>🔊 Vakit sesi</span>
+            <span style="display:flex; gap:6px; align-items:center;"><select id="n-pr-sound" onchange="setNotif('prSound', this.value)" style="width:auto; margin:0; padding:4px;"><option value="ezan_kisa">Ezan (kısa)</option><option value="ezan_tam">Ezan (tam)</option><option value="bildirim">Bildirim sesi</option><option value="sessiz">Sessiz (titreşim)</option></select><button class="nav-btn" id="n-play" style="padding:6px 10px;" onclick="toggleSoundPreview()">▶ Dinle</button></span></label>
+        <label style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-weight:bold; gap:8px;"><span>⏳ Vakitten önce hatırlat</span>
+            <select id="n-pre" onchange="setNotif('preMin', parseInt(this.value,10))" style="width:auto; margin:0; padding:4px;"><option value="0">Kapalı</option><option value="5">5 dk önce</option><option value="10">10 dk önce</option><option value="15">15 dk önce</option><option value="20">20 dk önce</option><option value="30">30 dk önce</option><option value="45">45 dk önce</option><option value="60">1 saat önce</option></select></label>
         <label style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-weight:bold; gap:8px;"><span>📿 Vakitten sonra tesbihat</span>
             <span style="display:flex; gap:6px; align-items:center;"><select id="n-tes-min" onchange="setNotif('tesMin', parseInt(this.value,10))" style="width:auto; margin:0; padding:4px;"><option value="10">10 dk</option><option value="20">20 dk</option><option value="30">30 dk</option><option value="45">45 dk</option></select><input type="checkbox" id="n-tes" onchange="setNotif('tesOn', this.checked)"></span></label>
         <label style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-weight:bold; gap:8px;"><span>⏰ Günlük zikir hatırlatıcı</span>
             <span style="display:flex; gap:6px; align-items:center;"><input type="time" id="n-daily-time" onchange="setNotifDaily(this.value)" style="width:auto; margin:0; padding:4px;"><input type="checkbox" id="n-daily" onchange="setNotif('dailyOn', this.checked)"></span></label>
         <label style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-weight:bold; gap:8px;"><span>🎯 Hedef tamamlanmadıysa hatırlat</span>
             <span style="display:flex; gap:6px; align-items:center;"><input type="time" id="n-goal-time" onchange="setNotif('goal', this.value)" style="width:auto; margin:0; padding:4px;"><input type="checkbox" id="n-goal" onchange="setNotif('goalOn', this.checked)"></span></label>
+        <label style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-weight:bold; gap:8px;"><span>🔔 Hatırlatma sesi</span>
+            <select id="n-rem-sound" onchange="setNotif('remSound', this.value)" style="width:auto; margin:0; padding:4px;"><option value="bildirim">Bildirim sesi</option><option value="sessiz">Sessiz (titreşim)</option></select></label>
+        <p style="font-size:0.75rem; color:var(--sub-text); margin:4px 0 0;">Ezan çalarken bildirimi kaydırmak ya da <b>Sustur</b>'a basmak ezanı durdurur. Ezan kaydı: "Beautiful adhan" (Adam-synagda, Wikimedia Commons, CC0).</p>
         <p id="n-exact-hint" style="display:none; font-size:0.8rem; color:var(--sub-text); margin:6px 0 0;">Bildirimlerin tam vaktinde gelmesi için <b>"Alarmlar ve hatırlatıcılar"</b> iznini açın. <a href="#" onclick="ZikirWidget.openExactSettings(); return false;" style="color: var(--gold); font-weight:bold;">İzni aç</a></p>
         <p id="n-perm-hint" style="display:none; font-size:0.8rem; color:var(--danger); margin:6px 0 0;">Bildirim izni kapalı. Telefon Ayarları → Uygulamalar → Zikirmatik → Bildirimler'den açın. <a href="#" onclick="ZikirWidget.openAppSettings(); return false;" style="color: var(--gold); font-weight:bold;">Ayarları aç</a></p>
         <button class="nav-btn" style="width:100%; margin-top:10px;" onclick="ZikirWidget.testNotif()">🔔 Deneme bildirimi gönder</button>
@@ -318,12 +328,12 @@
             { name: "Fâtiha Suresi", target: 7, color: "#854d0e", info: "Elhamdülillahi Rabbi'l-âlemin…" }
         ]},
         { cat: "Esmâü'l-Hüsnâ", items: [
-            { name: "Ya Latif", target: 129, color: "#6366f1", info: "Lütfü bol olan. (Ebced: 129)" },
-            { name: "Ya Fettah", target: 489, color: "#4f46e5", info: "Kapıları açan. (Ebced: 489)" },
-            { name: "Ya Rezzak", target: 308, color: "#4338ca", info: "Rızık veren. (Ebced: 308)" },
-            { name: "Ya Şafi", target: 391, color: "#3730a3", info: "Şifa veren. (Ebced: 391)" },
-            { name: "Ya Vedud", target: 20, color: "#db2777", info: "Çok seven, sevilen. (Ebced: 20)" },
-            { name: "Ya Sabur (C.C)", target: 298, color: "#6d28d9", info: "Çok sabırlı. (Ebced: 298)" },
+            { name: "Ya Latif", target: 100, color: "#6366f1", info: "Lütfü bol olan." },
+            { name: "Ya Fettah", target: 100, color: "#4f46e5", info: "Hayır kapılarını açan." },
+            { name: "Ya Rezzak", target: 100, color: "#4338ca", info: "Rızık veren." },
+            { name: "Ya Şafi", target: 100, color: "#3730a3", info: "Şifa veren." },
+            { name: "Ya Vedud", target: 100, color: "#db2777", info: "Çok seven, sevilen." },
+            { name: "Ya Sabur", target: 100, color: "#6d28d9", info: "Çok sabırlı." },
             { name: "Ya Hayyu Ya Kayyum", target: 100, color: "#7e22ce", info: "Diri olan, her şeyi ayakta tutan." },
             { name: "Ya Rahman Ya Rahim", target: 100, color: "#9333ea", info: "Merhametli, esirgeyen." }
         ]}
@@ -380,7 +390,7 @@
             if (k !== 'legacy') { const p = k.split('|'); d = p[0] || today; v = p[1] || v; if (v === 'yatsi') v = 'yatsı'; }
             initDateHistory(z, d);
             z.history[d].total += n; z.history[d][v] = (z.history[d][v] || 0) + n;
-            if (d === today) z.total += n;
+            if (d === today || db.settings.resetDaily === false) z.total += n;
             if (d === today && db.settings.lastActiveDate !== today) {} // updateStreak sonra
         });
     }
@@ -391,7 +401,7 @@
         try {
             const all = db.settings.timesByDate || {}, from = shiftDay(calStr(new Date()), -2), times = {};
             Object.keys(all).forEach(k => { if (k >= from) times[k] = all[k]; });
-            ZikirWidget.setTimes({ times: times, dayMode: db.settings.dayMode || 'normal', notif: getNotifCfg() });
+            ZikirWidget.setTimes({ times: times, dayMode: db.settings.dayMode || 'normal', resetDaily: db.settings.resetDaily !== false, notif: getNotifCfg() });
         } catch (e) { console.log('syncNative', e); }
     }
 
@@ -403,12 +413,26 @@
         // Mod değişince bugünün anahtarı değişebilir; sayaçları sıfırlamadan güncelle
         db.settings.lastDate = getTodayString();
         save(); syncNative(); updateUI();
-        showToastMsg(mode === 'namaz' ? '📅 Gün artık imsakta değişecek.' : '📅 Gün artık gece 00:00\'da değişecek.');
+        showToastMsg(mode === 'namaz' ? '📅 Zikirler vakitlere ayrılacak, gün imsakta değişecek.' : '📅 Günlük toplam tutulacak, gün gece 00:00\'da değişecek.');
+    }
+    function setResetDaily(on) {
+        db.settings.resetDaily = !!on; save(); syncNative();
+        showToastMsg(on ? '🔄 Sayaç her gün sıfırlanacak.' : '🔄 Sayaç günler boyu devam edecek.');
+    }
+    let previewOn = false;
+    function toggleSoundPreview() {
+        if (!window.ZikirWidget || !ZikirWidget.previewSound) return;
+        const btn = document.getElementById('n-play');
+        if (previewOn) { ZikirWidget.stopPreview(); previewOn = false; btn.innerText = '▶ Dinle'; return; }
+        ZikirWidget.previewSound(document.getElementById('n-pr-sound').value, function (r) {
+            previewOn = r === 'playing'; btn.innerText = previewOn ? '■ Durdur' : '▶ Dinle';
+        });
     }
     function getNotifCfg() {
         const n = db.settings.notif || {};
         return {
             prOn: !!n.prOn, pr: Object.assign({ imsak: true, ogle: true, ikindi: true, aksam: true, yatsi: true }, n.pr || {}),
+            prSound: n.prSound || 'ezan_kisa', preMin: n.preMin || 0, remSound: n.remSound || 'bildirim',
             tesOn: !!n.tesOn, tesMin: n.tesMin || 20,
             dailyOn: !!n.dailyOn, daily: [n.dailyTime || '21:00'],
             goalOn: !!n.goalOn, goal: n.goal || '20:00'
@@ -435,6 +459,9 @@
         document.getElementById('n-tes').checked = c.tesOn; document.getElementById('n-tes-min').value = String(c.tesMin);
         document.getElementById('n-daily').checked = c.dailyOn; document.getElementById('n-daily-time').value = c.daily[0];
         document.getElementById('n-goal').checked = c.goalOn; document.getElementById('n-goal-time').value = c.goal;
+        document.getElementById('n-pr-sound').value = c.prSound; document.getElementById('n-pre').value = String(c.preMin);
+        document.getElementById('n-rem-sound').value = c.remSound;
+        document.getElementById('reset-daily').checked = db.settings.resetDaily !== false;
         document.getElementById('dm-normal').checked = (db.settings.dayMode || 'normal') === 'normal';
         document.getElementById('dm-namaz').checked = db.settings.dayMode === 'namaz';
     }
@@ -579,7 +606,7 @@
         const bugunStr = getTodayString();
         if (db.settings.lastDate && db.settings.lastDate !== bugunStr) {
             // Saat geri alınmışsa (bugün < son gün) sayaçları silme
-            if (bugunStr > db.settings.lastDate) db.items.forEach(item => { item.total = 0; });
+            if (bugunStr > db.settings.lastDate && db.settings.resetDaily !== false) db.items.forEach(item => { item.total = 0; });
             db.settings.lastDate = bugunStr; updateUI(); save();
         } else if (!db.settings.lastDate) { db.settings.lastDate = bugunStr; save(); }
         ensurePrayerTimes();
@@ -628,7 +655,7 @@
     }
     function checkDayChangeQuiet() { // vakitler gelince gün anahtarı değişmiş olabilir (namaz modu)
         const t = getTodayString();
-        if (db.settings.lastDate && t > db.settings.lastDate) { db.items.forEach(i => { i.total = 0; }); }
+        if (db.settings.lastDate && t > db.settings.lastDate && db.settings.resetDaily !== false) { db.items.forEach(i => { i.total = 0; }); }
         if (t !== db.settings.lastDate) { db.settings.lastDate = t; updateUI(); }
     }
 
@@ -847,10 +874,10 @@
     }
     function deleteZikir(e, i) { e.stopPropagation(); if(confirm("Silmek istediğinize emin misiniz?")) { db.items.splice(i, 1); db.activeIdx = Math.max(0, db.items.length - 1); renderList(); updateUI(); save(); } }
     
+    // Sıfırla: sadece sayaç sıfırlanır, istatistik (gün gün geçmiş) korunur
     function confirmReset() {
-        if(db.items.length > 0 && confirm("Bugünkü sayaç sıfırlansın mı?")) {
-            let z = db.items[db.activeIdx], d = getTodayString(); initDateHistory(z, d);
-            z.history[d].total = Math.max(0, z.history[d].total - z.total); z.history[d].imsak=0; z.history[d].ogle=0; z.history[d].ikindi=0; z.history[d].aksam=0; z.history[d].yatsı=0; z.total = 0;
+        if(db.items.length > 0 && confirm("Sayaç sıfırlansın mı? (İstatistik korunur)")) {
+            db.items[db.activeIdx].total = 0;
             updateUI(); save();
         }
     }
@@ -860,6 +887,7 @@
         document.getElementById('dark-on').checked = db.settings.darkMode;
         
         db.settings.darkMode ? document.body.classList.add('dark-mode') : document.body.classList.remove('dark-mode');
+        document.body.classList.toggle('mode-normal', (db.settings.dayMode || 'normal') === 'normal');
         document.getElementById('streak-display').innerText = `🔥 Seri: ${db.settings.streak || 0} Gün`;
 
 

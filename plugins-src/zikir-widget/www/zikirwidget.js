@@ -18,6 +18,8 @@ module.exports = {
     notifPermission: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'notifPermission', []); },
     notifStatus: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'notifStatus', []); },
     openExactSettings: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'openExactSettings', []); },
+    previewSound: function (name, ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'previewSound', [name]); },
+    stopPreview: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'stopPreview', []); },
     testNotif: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'testNotif', []); },
     openStore: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'openStore', []); },
     openAppSettings: function (ok, err) { exec(ok || function () {}, err || function () {}, 'ZikirWidget', 'openAppSettings', []); },
